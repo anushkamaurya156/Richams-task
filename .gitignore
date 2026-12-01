@@ -13,6 +13,9 @@ ENV/
 staticfiles/
 *.sqlite3
 *.dump
+*.sql
+*.bak
+backups/
 
 # Testing / IDE
 .pytest_cache/

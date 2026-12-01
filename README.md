@@ -109,3 +109,63 @@ requirements-dev.txt    # Runtime dependencies + pytest/pytest-django
 - Rate limiting (`django-ratelimit`) is per-process in the default cache configuration.
 - No `Content-Security-Policy` header is configured.
 - Single fixed timezone (`Asia/Kolkata`).
+
+## Portable Deployment (Railway & Other Hosts)
+
+The application is configured for portable deployment via `Procfile`, `WhiteNoise`, `Gunicorn`, and standard environment variables (`DATABASE_URL` for PostgreSQL).
+
+### Required Production Environment Variables
+
+- `SECRET_KEY`: Long random secret key (50+ characters).
+- `DEBUG=False`
+- `ALLOWED_HOSTS`: Comma-separated domain(s), e.g. `your-app.up.railway.app`.
+- `CSRF_TRUSTED_ORIGINS`: Comma-separated origins with scheme, e.g. `https://your-app.up.railway.app`.
+- `DATABASE_URL`: PostgreSQL connection string (e.g. Railway's `${{Postgres.DATABASE_URL}}`).
+- `SECURE_SSL_REDIRECT=True` (`/healthz/` is exempted for platform health checks).
+- `SECURE_HSTS_SECONDS=0` (keep `0` on initial deploy; increase after HTTPS is verified).
+- `TRUST_PROXY_SSL_HEADER=True` (required behind Railway or any TLS-terminating reverse proxy).
+
+### Startup & Initial Admin
+
+`Procfile` runs migrations, collects static files for WhiteNoise, and starts Gunicorn:
+
+```text
+web: python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60
+```
+
+Create your admin account once against the production database (do **not** run `seed_demo` in production):
+
+```bash
+python manage.py createsuperuser
+```
+
+## Database Backup & Migration Portability
+
+All migrations are committed in Git and the application uses standard PostgreSQL with no provider-specific database extensions. The application has no user-uploaded media files, so only the PostgreSQL database needs to be migrated when moving hosts.
+
+### 1. Export Database (`pg_dump`)
+
+```powershell
+pg_dump --dbname="$env:DATABASE_URL" --format=custom --no-owner --no-acl --file="richams_backup_$(Get-Date -Format yyyy-MM-dd).dump"
+```
+
+Verify the backup table of contents:
+
+```powershell
+pg_restore --list richams_backup_2026-12-01.dump
+```
+
+### 2. Restore on a New PostgreSQL Server (`pg_restore`)
+
+Provision a new PostgreSQL database on the target host and restore the dump:
+
+```powershell
+pg_restore --dbname="$env:NEW_DATABASE_URL" --clean --if-exists --no-owner --no-acl richams_backup_2026-12-01.dump
+```
+
+### 3. Reconnect Django on the New Host
+
+1. Deploy the Git repository to the new host.
+2. Set `DATABASE_URL` to the new PostgreSQL connection string, plus `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, and `TRUST_PROXY_SSL_HEADER`.
+3. Run `python manage.py migrate --check` (or `migrate --noinput`) and `python manage.py check --deploy`.
+

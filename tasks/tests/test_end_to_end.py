@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from django.conf import global_settings, settings as active_settings
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.utils import timezone
 
@@ -19,6 +20,14 @@ def test_production_settings_do_not_use_md5_password_hasher():
     hashers = getattr(prod_settings, "PASSWORD_HASHERS", global_settings.PASSWORD_HASHERS)
     assert "django.contrib.auth.hashers.MD5PasswordHasher" not in hashers
     assert "django.contrib.auth.hashers.MD5PasswordHasher" in active_settings.PASSWORD_HASHERS
+
+
+@pytest.mark.django_db
+def test_healthz_exempt_from_ssl_redirect(client):
+    with override_settings(SECURE_SSL_REDIRECT=True, SECURE_REDIRECT_EXEMPT=[r"^healthz/$"]):
+        resp = client.get(reverse("core:healthz"))
+    assert resp.status_code == 200
+    assert resp.content == b"ok"
 
 
 @pytest.mark.django_db

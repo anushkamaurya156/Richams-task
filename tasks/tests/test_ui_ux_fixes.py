@@ -5,7 +5,6 @@ from django.conf import settings
 from django.urls import reverse
 
 from tasks import services
-from tasks.models import Task
 from tasks.tests.factories import make_task
 
 
