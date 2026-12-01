@@ -1,79 +1,103 @@
-<div class="row g-3 mb-3">
-  <div class="col-12 col-md-5 col-xl-4">
-    <div class="kpi-group-label">Task Progress</div>
-    <div class="row g-2">
-      <div class="col-4">
-        <div class="kpi-card kpi-card--neutral">
-          <div class="kpi-value">{{ kpis.total }}</div>
-          <div class="kpi-label">Total Tasks</div>
-        </div>
-      </div>
-      <div class="col-4">
-        <div class="kpi-card kpi-card--neutral">
-          <div class="kpi-value">{{ kpis.pending }}</div>
-          <div class="kpi-label">Pending</div>
-        </div>
-      </div>
-      <div class="col-4">
-        <div class="kpi-card kpi-card--success">
-          <div class="kpi-value text-success">{{ kpis.completed }}</div>
-          <div class="kpi-label">Completed</div>
-        </div>
-      </div>
-    </div>
+<section
+  class="mb-3"
+  data-collapsible
+  data-collapsible-key="kpis:{{ request.user.pk }}"
+>
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <button
+      type="button"
+      class="btn btn-sm btn-link text-decoration-none text-dark fw-semibold p-0 d-inline-flex align-items-center gap-1 collapsible-toggle"
+      data-collapsible-toggle
+      aria-expanded="true"
+      aria-controls="kpi-panel"
+    >
+      <svg class="collapsible-chevron" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+      </svg>
+      <span>Summary KPIs</span>
+    </button>
   </div>
+  <div id="kpi-panel" class="collapsible-panel" data-collapsible-panel>
+    <div class="collapsible-panel-inner">
+      <div class="row g-3">
+        <div class="col-12 col-md-5 col-xl-4">
+          <div class="kpi-group-label">Task Progress</div>
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="kpi-card kpi-card--neutral">
+                <div class="kpi-value">{{ kpis.total }}</div>
+                <div class="kpi-label">Total Tasks</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-card kpi-card--neutral">
+                <div class="kpi-value">{{ kpis.pending }}</div>
+                <div class="kpi-label">Pending</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-card kpi-card--success">
+                <div class="kpi-value text-success">{{ kpis.completed }}</div>
+                <div class="kpi-label">Completed</div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-  <div class="col-12 col-md-7 col-xl-5">
-    <div class="kpi-group-label">Deadline Status</div>
-    <div class="row g-2">
-      <div class="col-6 col-sm-3">
-        <div class="kpi-card kpi-card--primary">
-          <div class="kpi-value text-primary">{{ kpis.upcoming }}</div>
-          <div class="kpi-label">Upcoming</div>
+        <div class="col-12 col-md-7 col-xl-5">
+          <div class="kpi-group-label">Deadline Status</div>
+          <div class="row g-2">
+            <div class="col-6 col-sm-3">
+              <div class="kpi-card kpi-card--primary">
+                <div class="kpi-value text-primary">{{ kpis.upcoming }}</div>
+                <div class="kpi-label">Upcoming</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <div class="kpi-card kpi-card--warning">
+                <div class="kpi-value text-warning-emphasis">{{ kpis.near }}</div>
+                <div class="kpi-label">Near Deadline</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <div class="kpi-card kpi-card--danger">
+                <div class="kpi-value text-danger">{{ kpis.delayed }}</div>
+                <div class="kpi-label">Delayed</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
+              <div class="kpi-card kpi-card--success">
+                <div class="kpi-value text-success">{{ kpis.on_time }}</div>
+                <div class="kpi-label">On Time</div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="col-6 col-sm-3">
-        <div class="kpi-card kpi-card--warning">
-          <div class="kpi-value text-warning-emphasis">{{ kpis.near }}</div>
-          <div class="kpi-label">Near Deadline</div>
-        </div>
-      </div>
-      <div class="col-6 col-sm-3">
-        <div class="kpi-card kpi-card--danger">
-          <div class="kpi-value text-danger">{{ kpis.delayed }}</div>
-          <div class="kpi-label">Delayed</div>
-        </div>
-      </div>
-      <div class="col-6 col-sm-3">
-        <div class="kpi-card kpi-card--success">
-          <div class="kpi-value text-success">{{ kpis.on_time }}</div>
-          <div class="kpi-label">On Time</div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="col-12 col-xl-3">
-    <div class="kpi-group-label">Priority</div>
-    <div class="row g-2">
-      <div class="col-4">
-        <div class="kpi-card kpi-card--danger">
-          <div class="kpi-value text-danger">{{ kpis.high }}</div>
-          <div class="kpi-label">High</div>
-        </div>
-      </div>
-      <div class="col-4">
-        <div class="kpi-card kpi-card--neutral">
-          <div class="kpi-value text-secondary">{{ kpis.normal }}</div>
-          <div class="kpi-label">Normal</div>
-        </div>
-      </div>
-      <div class="col-4">
-        <div class="kpi-card kpi-card--info">
-          <div class="kpi-value text-info-emphasis">{{ kpis.low }}</div>
-          <div class="kpi-label">Low</div>
+        <div class="col-12 col-xl-3">
+          <div class="kpi-group-label">Priority</div>
+          <div class="row g-2">
+            <div class="col-4">
+              <div class="kpi-card kpi-card--danger">
+                <div class="kpi-value text-danger">{{ kpis.high }}</div>
+                <div class="kpi-label">High</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-card kpi-card--neutral">
+                <div class="kpi-value text-secondary">{{ kpis.normal }}</div>
+                <div class="kpi-label">Normal</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-card kpi-card--info">
+                <div class="kpi-value text-info-emphasis">{{ kpis.low }}</div>
+                <div class="kpi-label">Low</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</section>

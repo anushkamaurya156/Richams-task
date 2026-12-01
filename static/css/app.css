@@ -379,3 +379,46 @@
 .pwa-install-banner {
   border-left: 3px solid #2563eb;
 }
+
+/* Collapsible Sections */
+.collapsible-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.collapsible-chevron {
+  transition: transform 220ms ease;
+  flex-shrink: 0;
+}
+
+[data-collapsible-toggle][aria-expanded="false"] .collapsible-chevron {
+  transform: rotate(-90deg);
+}
+
+.collapsible-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms ease;
+}
+
+.collapsible-panel[data-collapsed="true"] {
+  grid-template-rows: 0fr;
+}
+
+.collapsible-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+[data-collapsible-no-animate="true"] .collapsible-panel,
+[data-collapsible-no-animate="true"] .collapsible-chevron {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible-panel,
+  .collapsible-chevron {
+    transition: none;
+  }
+}
