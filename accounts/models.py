@@ -64,3 +64,45 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.full_name or self.email
+
+
+class ApprovedEmail(models.Model):
+    """Pre-approved company email with a one-time invite code hash."""
+
+    email = models.EmailField(unique=True)
+    invite_code_hash = models.CharField(max_length=128)
+    user = models.OneToOneField(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="approved_email_record",
+    )
+    added_by = models.ForeignKey(
+        User,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                name="unique_approved_email_ci",
+            ),
+        ]
+
+    @property
+    def is_registered(self):
+        return self.user_id is not None
+
+    def save(self, *args, **kwargs):
+        if not self.email or not str(self.email).strip():
+            raise ValueError("The Email field must be set.")
+        self.email = str(self.email).strip().lower()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.email
