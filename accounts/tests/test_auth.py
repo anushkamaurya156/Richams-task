@@ -74,7 +74,7 @@ def test_login_with_mixed_case_email_works(client):
         {"username": "  JaNe@Example.COM ", "password": "strong-password-123"},
     )
     assert response.status_code == 302
-    assert response.url == reverse("core:home")
+    assert response.url == reverse("tasks:dashboard")
     assert "_auth_user_id" in client.session
 
 

@@ -152,3 +152,5 @@ class StyledPasswordChangeForm(PasswordChangeForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+        if "new_password1" in self.fields:
+            self.fields["new_password1"].help_text = ""

@@ -156,6 +156,13 @@ def assigned_by_me_qs(user, today=None):
     )
 
 
+def awaiting_count(user):
+    """Return the number of tasks assigned by user with an awaiting completion request."""
+    return assigned_by_me_qs(user).filter(
+        completion_request=Task.CompletionRequest.AWAITING
+    ).count()
+
+
 def _parse_date(raw):
     if not raw or not isinstance(raw, str):
         return None

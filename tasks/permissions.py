@@ -55,3 +55,17 @@ def can_decide(user, task):
         and task.completion_request == Task.CompletionRequest.AWAITING
         and task.assigner_user_id == uid
     )
+
+
+def actions_for(user, task):
+    """Return a dict of action booleans derived only from the four permission helpers."""
+    manage = can_manage(user, task)
+    decide = can_decide(user, task)
+    return {
+        "edit": manage,
+        "delete": manage,
+        "complete": can_complete_directly(user, task),
+        "request": can_request_completion(user, task),
+        "approve": decide,
+        "reject": decide,
+    }

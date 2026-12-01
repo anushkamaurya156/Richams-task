@@ -1,0 +1,99 @@
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-5 col-xl-4">
+    <div class="small text-muted fw-semibold mb-1">Task Progress</div>
+    <div class="row g-2">
+      <div class="col-4">
+        <div class="card text-center h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold">{{ kpis.total }}</div>
+            <div class="small text-muted">Total Tasks</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card text-center h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold">{{ kpis.pending }}</div>
+            <div class="small text-muted">Pending</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card text-center h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold">{{ kpis.completed }}</div>
+            <div class="small text-muted">Completed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-7 col-xl-5">
+    <div class="small text-muted fw-semibold mb-1">Deadline Status</div>
+    <div class="row g-2">
+      <div class="col-6 col-sm-3">
+        <div class="card text-center border-primary h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-primary">{{ kpis.upcoming }}</div>
+            <div class="small text-muted">Upcoming</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="card text-center border-warning h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-warning">{{ kpis.near }}</div>
+            <div class="small text-muted">Near Deadline</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="card text-center border-danger h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-danger">{{ kpis.delayed }}</div>
+            <div class="small text-muted">Delayed</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-sm-3">
+        <div class="card text-center border-success h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-success">{{ kpis.on_time }}</div>
+            <div class="small text-muted">On Time</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-3">
+    <div class="small text-muted fw-semibold mb-1">Priority</div>
+    <div class="row g-2">
+      <div class="col-4">
+        <div class="card text-center border-danger h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-danger">{{ kpis.high }}</div>
+            <div class="small text-muted">High</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card text-center border-secondary h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-secondary">{{ kpis.normal }}</div>
+            <div class="small text-muted">Normal</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card text-center border-info h-100">
+          <div class="card-body py-2 px-1">
+            <div class="fs-5 fw-bold text-info">{{ kpis.low }}</div>
+            <div class="small text-muted">Low</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

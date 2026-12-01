@@ -8,8 +8,17 @@ from tasks.models import Task
 User = get_user_model()
 
 
+def _person_to_form_value(user_obj, manual_name, current_user):
+    """Map a task's user/manual person fields to a TaskForm select value."""
+    if user_obj is not None:
+        if current_user is not None and user_obj.pk == current_user.pk:
+            return "self"
+        return f"user:{user_obj.pk}"
+    return f"manual:{manual_name}"
+
+
 class TaskForm(forms.Form):
-    """Form for creating (and later editing) a Task with person resolution."""
+    """Form for creating and editing a Task with person resolution."""
 
     po_ref = forms.CharField(
         label="PO/Ref",
@@ -84,10 +93,40 @@ class TaskForm(forms.Form):
     def __init__(self, data=None, user=None, instance=None, *args, **kwargs):
         self.user = user
         self.instance = instance
+        if instance is not None:
+            initial = kwargs.setdefault("initial", {})
+            initial.setdefault("po_ref", instance.po_ref)
+            initial.setdefault("task_name", instance.task_name)
+            initial.setdefault("start_date", instance.start_date)
+            initial.setdefault("end_date", instance.end_date)
+            initial.setdefault("details", instance.details)
+            initial.setdefault("priority", instance.priority)
+            initial.setdefault("followup", instance.followup)
+            initial.setdefault(
+                "assignee",
+                _person_to_form_value(
+                    instance.assignee_user, instance.assignee_name, user
+                ),
+            )
+            initial.setdefault(
+                "assigned_by",
+                _person_to_form_value(
+                    instance.assigner_user, instance.assigner_name, user
+                ),
+            )
         super().__init__(data=data, *args, **kwargs)
         self._resolved_people = {}
 
-    def _resolve_person(self, value):
+    def _existing_person_user(self, field_name):
+        if self.instance is None:
+            return None
+        if field_name == "assignee":
+            return self.instance.assignee_user
+        if field_name == "assigned_by":
+            return self.instance.assigner_user
+        return None
+
+    def _resolve_person(self, value, field_name):
         """Resolve 'self', 'user:<id>', or 'manual:<name>' to (user_obj, name)."""
         raw = (value or "").strip()
         if raw == "self":
@@ -102,6 +141,11 @@ class TaskForm(forms.Form):
             user_id = int(id_part)
             if self.user is not None and user_id == self.user.pk:
                 raise ValidationError("Use 'Self' to select yourself.")
+
+            existing_user = self._existing_person_user(field_name)
+            if existing_user is not None and existing_user.pk == user_id:
+                return existing_user, ""
+
             target = User.objects.filter(pk=user_id, is_active=True).first()
             if target is None:
                 raise ValidationError("Selected user is not active or does not exist.")
@@ -119,12 +163,14 @@ class TaskForm(forms.Form):
 
     def clean_assignee(self):
         value = self.cleaned_data.get("assignee", "")
-        self._resolved_people["assignee"] = self._resolve_person(value)
+        self._resolved_people["assignee"] = self._resolve_person(value, "assignee")
         return value
 
     def clean_assigned_by(self):
         value = self.cleaned_data.get("assigned_by", "")
-        self._resolved_people["assigned_by"] = self._resolve_person(value)
+        self._resolved_people["assigned_by"] = self._resolve_person(
+            value, "assigned_by"
+        )
         return value
 
     def clean(self):
@@ -153,15 +199,16 @@ class TaskForm(forms.Form):
                 "end_date", "End date must be on or after the start date."
             )
 
-        if self.instance is None and end_date:
-            today = timezone.localdate()
-            if end_date < today:
-                self.add_error("end_date", "End date must be today or later.")
+        if end_date:
+            if self.instance is None or end_date != self.instance.end_date:
+                today = timezone.localdate()
+                if end_date < today:
+                    self.add_error("end_date", "End date must be today or later.")
 
         return cleaned_data
 
     def get_people_options(self, field_name):
-        """Return select options for assignee/assigned_by preserving manual values."""
+        """Return select options for assignee/assigned_by preserving manual and inactive instance values."""
         if self.is_bound:
             current_value = (self.data.get(field_name) or "").strip()
         else:
@@ -180,12 +227,29 @@ class TaskForm(forms.Form):
             other_users = other_users.exclude(pk=self.user.pk)
         other_users = other_users.order_by("full_name", "email")
 
+        seen_user_ids = set()
         for u in other_users:
+            seen_user_ids.add(u.pk)
             opt_value = f"user:{u.pk}"
             options.append(
                 {
                     "value": opt_value,
                     "label": u.full_name,
+                    "selected": current_value == opt_value,
+                }
+            )
+
+        existing_user = self._existing_person_user(field_name)
+        if (
+            existing_user is not None
+            and (self.user is None or existing_user.pk != self.user.pk)
+            and existing_user.pk not in seen_user_ids
+        ):
+            opt_value = f"user:{existing_user.pk}"
+            options.append(
+                {
+                    "value": opt_value,
+                    "label": f"{existing_user.full_name} (inactive)",
                     "selected": current_value == opt_value,
                 }
             )

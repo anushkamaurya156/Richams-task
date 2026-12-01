@@ -1,5 +1,10 @@
+.search-box-wrap {
+  max-width: 360px;
+}
+
 .table-sticky-wrap {
-  max-height: 70vh;
+  max-height: calc(100vh - 310px);
+  min-height: 260px;
   overflow: auto;
 }
 
@@ -7,5 +12,100 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--bs-body-bg);
+  background-color: var(--bs-body-bg);
+  box-shadow: inset 0 -1px 0 var(--bs-border-color);
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+.task-table > :not(caption) > * > * {
+  padding: 0.4rem 0.5rem;
+}
+
+.sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sort-link:hover {
+  color: var(--bs-primary);
+}
+
+.sort-indicator {
+  display: inline-block;
+  width: 0.85em;
+  font-size: 0.7em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.col-po-ref {
+  white-space: nowrap;
+}
+
+.col-date {
+  width: 96px;
+  white-space: nowrap;
+}
+
+.col-duration {
+  width: 74px;
+  white-space: nowrap;
+}
+
+.col-priority {
+  width: 72px;
+  white-space: nowrap;
+}
+
+.col-task-name {
+  min-width: 150px;
+  max-width: 190px;
+}
+
+.col-details,
+.col-followup {
+  min-width: 150px;
+  max-width: 185px;
+}
+
+.col-person {
+  max-width: 125px;
+  white-space: nowrap;
+}
+
+.col-status {
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+.col-deadline {
+  white-space: nowrap;
+}
+
+.col-actions {
+  white-space: nowrap;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.status-badges-row .badge {
+  font-size: 0.72rem;
+}
+
+.status-completed-on {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  margin-top: 0.2rem;
 }

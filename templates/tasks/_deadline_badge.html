@@ -1,0 +1,9 @@
+{% if task.deadline_status == "upcoming" %}
+  <span class="badge text-bg-primary">{{ deadline_labels.upcoming }}</span>
+{% elif task.deadline_status == "near" %}
+  <span class="badge text-bg-warning">{{ deadline_labels.near }}</span>
+{% elif task.deadline_status == "delayed" %}
+  <span class="badge text-bg-danger">{{ deadline_labels.delayed }}</span>
+{% elif task.deadline_status == "on_time" %}
+  <span class="badge text-bg-success">{{ deadline_labels.on_time }}</span>
+{% endif %}

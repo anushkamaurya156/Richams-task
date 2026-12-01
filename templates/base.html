@@ -22,7 +22,17 @@
         <div class="collapse navbar-collapse" id="mainNavbar">
           <ul class="navbar-nav me-auto mb-2 mb-lg-0">
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'tasks:dashboard' %}">Dashboard</a>
+              <a class="nav-link{% if nav_key == 'dashboard' %} active{% endif %}" href="{% url 'tasks:dashboard' %}">Dashboard</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle{% if nav_key == 'my_work' or nav_key == 'assigned_to_me' or nav_key == 'assigned_by_me' %} active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Personal Task Zone
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item{% if nav_key == 'my_work' %} active{% endif %}" href="{% url 'tasks:my_work' %}">My Work</a></li>
+                <li><a class="dropdown-item{% if nav_key == 'assigned_to_me' %} active{% endif %}" href="{% url 'tasks:assigned_to_me' %}">Assigned to Me</a></li>
+                <li><a class="dropdown-item{% if nav_key == 'assigned_by_me' %} active{% endif %}" href="{% url 'tasks:assigned_by_me' %}">Assigned by Me</a></li>
+              </ul>
             </li>
             <li class="nav-item">
               <a class="nav-link" href="{% url 'tasks:add' %}">Add Task</a>
@@ -61,7 +71,7 @@
     </div>
   </nav>
 
-  <main class="container py-4">
+  <main class="{% block container_class %}container py-4{% endblock %}">
     {% if messages %}
       {% for message in messages %}
         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">

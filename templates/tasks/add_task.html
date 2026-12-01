@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Add Task - Richams Task Manager{% endblock %}
+{% block title %}{{ page_title|default:"Add Task" }} - Richams Task Manager{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'vendor/tom-select/tom-select.bootstrap5.min.css' %}">
@@ -9,8 +9,8 @@
 
 {% block content %}
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Add Task</h1>
-    <a href="{% url 'tasks:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    <h1 class="h3 mb-0">{{ page_title|default:"Add Task" }}</h1>
+    <a href="{{ cancel_url|default:'' }}" class="btn btn-outline-secondary">Back</a>
   </div>
 
   <form method="post"
@@ -20,6 +20,9 @@
         data-task-name-url="{% url 'tasks:lookup_task_name' %}"
         data-today="{{ today }}">
     {% csrf_token %}
+    {% if next_url %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+    {% endif %}
 
     {% if form.non_field_errors %}
       <div class="alert alert-danger" role="alert">
@@ -126,7 +129,7 @@
       </div>
     </div>
 
-    {% if duplicates %}
+    {% if duplicates and not is_edit %}
       <div class="card border-warning mb-3" id="duplicate-warning-card">
         <div class="card-header bg-warning-subtle text-warning-emphasis fw-semibold">
           A task with this name already exists
@@ -168,8 +171,8 @@
     {% endif %}
 
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Create Task</button>
-      <a href="{% url 'tasks:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ submit_label|default:"Create Task" }}</button>
+      <a href="{{ cancel_url|default:'' }}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>
 {% endblock %}

@@ -75,7 +75,7 @@ def test_3_register_succeeds_links_user_and_allows_login(client, staff_user):
         {"username": "welcome@example.com", "password": "ValidPass987!"},
     )
     assert login_resp.status_code == 302
-    assert login_resp.url == reverse("core:home")
+    assert login_resp.url == reverse("tasks:dashboard")
 
 
 @pytest.mark.django_db
@@ -173,7 +173,9 @@ def test_8_deactivated_user_cannot_login_and_existing_session_is_dropped(
     client, user, staff_user
 ):
     client.force_login(user)
-    assert client.get(reverse("core:home")).status_code == 200
+    home_init = client.get(reverse("core:home"))
+    assert home_init.status_code == 302
+    assert home_init.url == reverse("tasks:dashboard")
 
     services.set_user_active(user, False, acting_user=staff_user)
 
@@ -351,7 +353,9 @@ def test_13_reset_password_flow_and_force_password_change_middleware(
 
     user.refresh_from_db()
     assert user.must_change_password is False
-    assert client.get(reverse("core:home")).status_code == 200
+    after_resp = client.get(reverse("core:home"))
+    assert after_resp.status_code == 302
+    assert after_resp.url == reverse("tasks:dashboard")
 
     # Temporary password no longer works
     client.logout()
@@ -403,3 +407,14 @@ def test_15_password_change_rejects_wrong_old_password(client, user):
     user.refresh_from_db()
     assert user.check_password("StrongPassword123!") is True
     assert user.check_password("BrandNewPass987!") is False
+
+
+@pytest.mark.django_db
+def test_16_password_change_renders_rules_as_escaped_list(client, user):
+    client.force_login(user)
+    resp = client.get(reverse("accounts:password_change"))
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "at least 8 characters" in html
+    assert '<ul class="form-text mb-0 ps-3">' in html
+    assert "&lt;" not in html.split('<ul class="form-text mb-0 ps-3">')[1].split("</ul>")[0]

@@ -1,0 +1,8 @@
+{% include "tasks/_kpis.html" %}
+{% include "tasks/_task_table.html" %}
+{% include "tasks/_pagination.html" %}
+
+{% if is_partial %}
+  <input type="hidden" id="sort-input" name="sort" value="{{ sort }}" hx-swap-oob="true">
+  <input type="hidden" id="dir-input" name="dir" value="{{ dir }}" hx-swap-oob="true">
+{% endif %}
