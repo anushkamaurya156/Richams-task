@@ -1,5 +1,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
   <div class="flex-grow-1 search-box-wrap">
+    <label for="search-input" class="visually-hidden">Search tasks</label>
     <input
       type="search"
       id="search-input"
@@ -24,59 +25,59 @@
   <table class="table table-sm table-striped table-hover align-middle table-sticky task-table mb-0">
     <thead>
       <tr>
-        <th scope="col" class="col-po-ref">
+        <th scope="col" class="col-po-ref"{% if sort == 'po_ref' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'po_ref' and dir == 'asc' %}{% querystring sort='po_ref' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='po_ref' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>PO/Ref</span><span class="sort-indicator">{% if sort == 'po_ref' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>PO/Ref</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'po_ref' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-task-name">
+        <th scope="col" class="col-task-name"{% if sort == 'task_name' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'task_name' and dir == 'asc' %}{% querystring sort='task_name' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='task_name' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Task Name</span><span class="sort-indicator">{% if sort == 'task_name' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Task Name</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'task_name' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-date">
+        <th scope="col" class="col-date"{% if sort == 'start_date' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'start_date' and dir == 'asc' %}{% querystring sort='start_date' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='start_date' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Start Date</span><span class="sort-indicator">{% if sort == 'start_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Start Date</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'start_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-date">
+        <th scope="col" class="col-date"{% if sort == 'end_date' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'end_date' and dir == 'asc' %}{% querystring sort='end_date' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='end_date' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>End Date</span><span class="sort-indicator">{% if sort == 'end_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>End Date</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'end_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-duration">
+        <th scope="col" class="col-duration"{% if sort == 'duration' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'duration' and dir == 'asc' %}{% querystring sort='duration' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='duration' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Duration</span><span class="sort-indicator">{% if sort == 'duration' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Duration</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'duration' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
         <th scope="col" class="col-details">Details</th>
-        <th scope="col" class="col-person">
+        <th scope="col" class="col-person"{% if sort == 'assignee' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'assignee' and dir == 'asc' %}{% querystring sort='assignee' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='assignee' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Assignee</span><span class="sort-indicator">{% if sort == 'assignee' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Assignee</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'assignee' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-person">
+        <th scope="col" class="col-person"{% if sort == 'assigned_by' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'assigned_by' and dir == 'asc' %}{% querystring sort='assigned_by' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='assigned_by' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Assigned By</span><span class="sort-indicator">{% if sort == 'assigned_by' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Assigned By</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'assigned_by' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-priority">
+        <th scope="col" class="col-priority"{% if sort == 'priority' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'priority' and dir == 'asc' %}{% querystring sort='priority' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='priority' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Priority</span><span class="sort-indicator">{% if sort == 'priority' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Priority</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'priority' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-status">
+        <th scope="col" class="col-status"{% if sort == 'status' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'status' and dir == 'asc' %}{% querystring sort='status' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='status' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>Task Status</span><span class="sort-indicator">{% if sort == 'status' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Task Status</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'status' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
         <th scope="col" class="col-deadline">Deadline Status</th>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}404 — Page Not Found | Richams Task Manager{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 text-center">
+        <h1 class="h3 mb-3">404 — Page Not Found</h1>
+        <p class="text-muted mb-4">The page or task you requested could not be found.</p>
+        <a href="{% url 'core:home' %}" class="btn btn-primary">Return Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
