@@ -10,6 +10,7 @@ urlpatterns = [
     path("me/assigned-to-me/", views.assigned_to_me, name="assigned_to_me"),
     path("me/assigned-by-me/", views.assigned_by_me, name="assigned_by_me"),
     path("tasks/new/", views.add_task, name="add"),
+    path("tasks/export/csv/", views.export_tasks_csv, name="export_csv"),
     path("tasks/<int:pk>/", views.task_detail, name="detail"),
     path("tasks/<int:pk>/edit/", views.edit_task, name="edit"),
     path("tasks/<int:pk>/delete/", views.delete_task, name="delete"),

@@ -12,11 +12,31 @@
       aria-label="Search tasks"
     >
   </div>
-  <div class="small text-muted">
-    {% if page_obj.paginator.count > 0 %}
-      Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+  <div class="d-flex align-items-center gap-3">
+    <div class="small text-muted">
+      {% if page_obj.paginator.count > 0 %}
+        Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+      {% else %}
+        Showing 0-0 of 0
+      {% endif %}
+    </div>
+    {% querystring scope=nav_key page=None as export_filtered_qs %}
+    {% if active_filter_count > 0 or q or filters.awaiting %}
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          Export CSV
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <a class="dropdown-item" href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}">Export Filtered Tasks</a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{% url 'tasks:export_csv' %}?scope={{ nav_key }}">Export All Accessible Tasks</a>
+          </li>
+        </ul>
+      </div>
     {% else %}
-      Showing 0-0 of 0
+      <a href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}" class="btn btn-outline-primary btn-sm">Export CSV</a>
     {% endif %}
   </div>
 </div>

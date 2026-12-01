@@ -1,6 +1,8 @@
+import csv
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +13,7 @@ from tasks import lookups, permissions, selectors, services
 from tasks.forms import TaskForm
 from tasks.listing import render_task_list
 from tasks.models import Task
+from tasks.templatetags.task_extras import rejection_reason
 
 
 def _safe_next_url(request):
@@ -240,19 +243,110 @@ def reject_task(request, pk):
     return redirect(_safe_next_url(request))
 
 
+class _CsvEcho:
+    """Pseudo-buffer for streaming CSV rows via csv.writer."""
+
+    def write(self, value):
+        return value
+
+
+def _csv_safe(value):
+    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def _scope_queryset(scope, user):
+    if scope == "my_work":
+        return selectors.my_work_qs(user)
+    if scope == "assigned_to_me":
+        return selectors.assigned_to_me_qs(user)
+    if scope == "assigned_by_me":
+        return selectors.assigned_by_me_qs(user)
+    return selectors.dashboard_qs()
+
+
+@require_GET
+def export_tasks_csv(request):
+    """Stream all authorized tasks (filtered or full scope) as a downloadable CSV."""
+    scope = (request.GET.get("scope") or "dashboard").strip()
+    base_qs = _scope_queryset(scope, request.user).select_related("created_by")
+
+    if request.GET.get("all") == "1":
+        qs = selectors.apply_sort(
+            base_qs,
+            request.GET.get("sort", ""),
+            request.GET.get("dir", ""),
+        )
+    else:
+        qs = selectors.task_list(base_qs, request.user, request.GET).queryset
+
+    headers = [
+        "PO/Ref",
+        "Task Name",
+        "Start Date",
+        "End Date",
+        "Duration (Days)",
+        "Details",
+        "Assignee",
+        "Assigned By",
+        "Priority",
+        "Task Status",
+        "Completion Request",
+        "Deadline Status",
+        "Completed On",
+        "Latest Action / Follow-up",
+        "Completion Note",
+        "Latest Rejection Reason",
+        "Created By",
+        "Created At",
+        "Last Updated",
+    ]
+
+    def row_stream():
+        writer = csv.writer(_CsvEcho())
+        yield "\ufeff" + writer.writerow(headers)
+        for task in qs.iterator(chunk_size=1000):
+            yield writer.writerow([
+                _csv_safe(task.po_ref),
+                _csv_safe(task.task_name),
+                task.start_date.strftime("%d %b %Y"),
+                task.end_date.strftime("%d %b %Y"),
+                task.duration_days,
+                _csv_safe(task.details),
+                _csv_safe(task.assignee_display),
+                _csv_safe(task.assigner_display),
+                _csv_safe(task.get_priority_display()),
+                _csv_safe(task.get_status_display()),
+                _csv_safe(task.get_completion_request_display()),
+                _csv_safe(selectors.DEADLINE_LABELS.get(task.deadline_status, task.deadline_status)),
+                task.completed_on.strftime("%d %b %Y") if task.completed_on else "",
+                _csv_safe(task.followup),
+                _csv_safe(task.completion_note),
+                _csv_safe(rejection_reason(task)),
+                _csv_safe(task.created_by.full_name),
+                timezone.localtime(task.created_at).strftime("%d %b %Y, %H:%M"),
+                timezone.localtime(task.updated_at).strftime("%d %b %Y, %H:%M"),
+            ])
+
+    filename = f"richams_tasks_{timezone.localdate().isoformat()}.csv"
+    response = StreamingHttpResponse(row_stream(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _lookup_response(request, field_name):
+    values = lookups.latest_unique_values(field_name, q=request.GET.get("q", ""))
+    return JsonResponse({"results": [{"value": v, "text": v} for v in values]})
+
+
 @require_GET
 def lookup_po_ref(request):
     """Return latest unique PO/Ref suggestions matching optional query q."""
-    values = lookups.latest_unique_values("po_ref", q=request.GET.get("q", ""))
-    return JsonResponse(
-        {"results": [{"value": v, "text": v} for v in values]}
-    )
+    return _lookup_response(request, "po_ref")
 
 
 @require_GET
 def lookup_task_name(request):
     """Return latest unique Task Name suggestions matching optional query q."""
-    values = lookups.latest_unique_values("task_name", q=request.GET.get("q", ""))
-    return JsonResponse(
-        {"results": [{"value": v, "text": v} for v in values]}
-    )
+    return _lookup_response(request, "task_name")
