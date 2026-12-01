@@ -9,12 +9,14 @@
       <h1 class="h3 mb-2">{{ task.po_ref }} - {{ task.task_name }}</h1>
       <div class="d-flex flex-wrap align-items-center gap-2">
         {% if task.status == "completed" %}
-          <span class="badge text-bg-success">Completed</span>
+          <span class="badge badge-soft-success">Completed</span>
         {% else %}
-          <span class="badge text-bg-secondary">Pending</span>
+          <span class="badge badge-soft-secondary">Pending</span>
         {% endif %}
         {% if task.completion_request == "awaiting" %}
-          <span class="badge text-bg-info">Awaiting Approval</span>
+          <span class="badge badge-soft-info">Awaiting Approval</span>
+        {% elif task|is_rejected %}
+          <span class="badge badge-soft-danger">Rejected</span>
         {% endif %}
         {% include "tasks/_deadline_badge.html" with task=task %}
       </div>
@@ -64,6 +66,13 @@
           <dt class="col-sm-4 col-md-3 text-muted">Completion note</dt>
           <dd class="col-sm-8 col-md-9">{{ task.completion_note|linebreaksbr }}</dd>
         {% endif %}
+
+        {% with reason=task|rejection_reason %}
+          {% if reason %}
+            <dt class="col-sm-4 col-md-3 text-muted">Rejection reason</dt>
+            <dd class="col-sm-8 col-md-9 text-danger-emphasis">{{ reason|linebreaksbr }}</dd>
+          {% endif %}
+        {% endwith %}
 
         <dt class="col-sm-4 col-md-3 text-muted">Created by</dt>
         <dd class="col-sm-8 col-md-9">{{ task.created_by.full_name }}</dd>

@@ -1,0 +1,14 @@
+{% if text %}
+  {% if text|length > 60 %}
+    <details class="note-disclosure mt-1" title="{{ text }}">
+      <summary class="small text-muted">
+        <span class="fw-semibold">{{ label }}:</span> {{ text|truncatechars:42 }}
+      </summary>
+      <div class="note-disclosure-body small text-body mt-1">{{ text }}</div>
+    </details>
+  {% else %}
+    <div class="small text-muted mt-1 note-inline" title="{{ text }}">
+      <span class="fw-semibold">{{ label }}:</span> {{ text }}
+    </div>
+  {% endif %}
+{% endif %}

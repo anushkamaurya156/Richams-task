@@ -1,24 +1,24 @@
 <div class="modal fade" id="request-modal" tabindex="-1" aria-labelledby="request-modal-label" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
       <form method="post" action="">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <div class="modal-header">
-          <h5 class="modal-title" id="request-modal-label">Request completion</h5>
+          <h5 class="modal-title fs-6 fw-semibold" id="request-modal-label">Request Completion</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p class="fw-semibold mb-2 js-modal-task-name"></p>
-          <div class="d-flex justify-content-between">
-            <label for="id_request_note" class="form-label">Completion note (optional)</label>
+          <p class="fw-semibold text-dark mb-2 js-modal-task-name"></p>
+          <div class="d-flex justify-content-between align-items-baseline mb-1">
+            <label for="id_request_note" class="form-label mb-0">Completion note (optional)</label>
             <small class="text-muted"><span class="js-char-count">0</span> / 300</small>
           </div>
-          <textarea id="id_request_note" name="note" rows="3" maxlength="300" class="form-control"></textarea>
+          <textarea id="id_request_note" name="note" rows="3" maxlength="300" class="form-control" placeholder="Add context or summary for the assigner..."></textarea>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Send Request</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Send Request</button>
         </div>
       </form>
     </div>
@@ -26,26 +26,26 @@
 </div>
 
 <div class="modal fade" id="reject-modal" tabindex="-1" aria-labelledby="reject-modal-label" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
       <form method="post" action="">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <div class="modal-header">
-          <h5 class="modal-title" id="reject-modal-label">Reject completion</h5>
+          <h5 class="modal-title fs-6 fw-semibold" id="reject-modal-label">Reject Completion Request</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p class="fw-semibold mb-2 js-modal-task-name"></p>
-          <div class="d-flex justify-content-between">
-            <label for="id_reject_reason" class="form-label">Rejection reason <span class="text-danger">*</span></label>
+          <p class="fw-semibold text-dark mb-2 js-modal-task-name"></p>
+          <div class="d-flex justify-content-between align-items-baseline mb-1">
+            <label for="id_reject_reason" class="form-label mb-0">Rejection reason <span class="text-danger">*</span></label>
             <small class="text-muted"><span class="js-char-count">0</span> / 300</small>
           </div>
-          <textarea id="id_reject_reason" name="reason" rows="3" maxlength="300" required class="form-control"></textarea>
+          <textarea id="id_reject_reason" name="reason" rows="3" maxlength="300" required class="form-control" placeholder="Explain what needs to be updated..."></textarea>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-danger">Reject</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">Reject Request</button>
         </div>
       </form>
     </div>

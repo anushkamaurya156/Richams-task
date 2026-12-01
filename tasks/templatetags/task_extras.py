@@ -2,7 +2,7 @@ from datetime import date
 
 from django import template
 
-from tasks.models import TaskHistory
+from tasks.models import Task, TaskHistory
 
 register = template.Library()
 
@@ -99,3 +99,24 @@ def format_history(entry):
         return {"label": "Task deleted", "lines": [], "note": ""}
 
     return {"label": entry.get_event_display(), "lines": [], "note": ""}
+
+
+@register.filter
+def is_rejected(task):
+    """Return True if a pending task's latest workflow event was a rejection."""
+    return (
+        getattr(task, "status", None) == Task.Status.PENDING
+        and getattr(task, "completion_request", None) == Task.CompletionRequest.NONE
+        and getattr(task, "latest_workflow_event", None) == TaskHistory.Event.REJECTED
+    )
+
+
+@register.filter
+def rejection_reason(task):
+    """Return the latest rejection reason if the task is currently in a rejected state."""
+    if not is_rejected(task):
+        return ""
+    detail = getattr(task, "latest_workflow_detail", None)
+    if isinstance(detail, dict):
+        return str(detail.get("reason") or "")
+    return ""

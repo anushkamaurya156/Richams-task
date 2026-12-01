@@ -1,12 +1,15 @@
+{% load task_extras %}
 <div class="d-flex flex-wrap align-items-center gap-1 status-badges-row">
   {% if task.status == "completed" %}
-    <span class="badge text-bg-success">Completed</span>
+    <span class="badge badge-soft-success">Completed</span>
   {% else %}
-    <span class="badge text-bg-secondary">Pending</span>
+    <span class="badge badge-soft-secondary">Pending</span>
   {% endif %}
 
   {% if task.completion_request == "awaiting" %}
-    <span class="badge text-bg-info">Awaiting Approval</span>
+    <span class="badge badge-soft-info">Awaiting Approval</span>
+  {% elif task|is_rejected %}
+    <span class="badge badge-soft-danger">Rejected</span>
   {% endif %}
 </div>
 {% if task.status == "completed" and task.completed_on %}

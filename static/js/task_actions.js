@@ -34,5 +34,22 @@ document.addEventListener("DOMContentLoaded", function () {
         counter.textContent = "0";
       }
     });
+
+    if (modalId === "reject-modal" && form && textarea) {
+      form.addEventListener("submit", function (event) {
+        const reason = textarea.value.trim();
+        if (!reason) {
+          event.preventDefault();
+          if (window.AppDialog) {
+            window.AppDialog.alert({
+              title: "Rejection reason required",
+              message: "Please enter a rejection reason before rejecting this completion request.",
+              variant: "warning",
+            });
+          }
+          textarea.focus();
+        }
+      });
+    }
   });
 });

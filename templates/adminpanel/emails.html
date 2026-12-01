@@ -38,9 +38,10 @@
   </div>
 </div>
 
-<div class="table-responsive">
-  <table class="table table-striped table-hover align-middle">
-    <thead class="table-light">
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
       <tr>
         <th scope="col">Email</th>
         <th scope="col">Status</th>
@@ -79,11 +80,11 @@
           <td>
             {% if not item.is_registered %}
               <div class="d-flex gap-2">
-                <form method="post" action="{% url 'adminpanel:email_regenerate' item.pk %}" class="m-0" data-confirm="Regenerate invite code for {{ item.email }}? The previous code will stop working.">
+                <form method="post" action="{% url 'adminpanel:email_regenerate' item.pk %}" class="m-0" data-confirm="Regenerate invite code for {{ item.email }}? The previous code will stop working." data-confirm-title="Regenerate Invite Code" data-confirm-variant="warning" data-confirm-label="Regenerate">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-outline-primary">Regenerate code</button>
                 </form>
-                <form method="post" action="{% url 'adminpanel:email_delete' item.pk %}" class="m-0" data-confirm="Delete approved email {{ item.email }}?">
+                <form method="post" action="{% url 'adminpanel:email_delete' item.pk %}" class="m-0" data-confirm="Delete approved email {{ item.email }}?" data-confirm-title="Delete Approved Email" data-confirm-variant="danger" data-confirm-label="Delete">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                 </form>
@@ -96,7 +97,8 @@
           <td colspan="6" class="text-center text-muted py-4">No approved emails yet.</td>
         </tr>
       {% endfor %}
-    </tbody>
-  </table>
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

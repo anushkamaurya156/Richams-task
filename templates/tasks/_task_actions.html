@@ -1,8 +1,9 @@
-<div class="d-flex flex-nowrap align-items-center gap-1">
+{% load task_extras %}
+<div class="d-flex flex-wrap align-items-center gap-1 action-btn-group">
   {% if task.actions.edit %}
     <a
       href="{% url 'tasks:edit' task.pk %}?next={{ request.get_full_path|urlencode }}"
-      class="btn btn-outline-secondary btn-sm py-0 px-2"
+      class="btn btn-outline-secondary btn-sm action-btn"
     >Edit</a>
   {% endif %}
 
@@ -12,24 +13,30 @@
       action="{% url 'tasks:complete' task.pk %}"
       class="m-0"
       data-confirm="Mark this task as completed?"
+      data-confirm-title="Complete Task"
+      data-confirm-variant="success"
+      data-confirm-label="Complete"
     >
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Complete</button>
+      <button type="submit" class="btn btn-outline-success btn-sm action-btn">Complete</button>
     </form>
   {% endif %}
 
   {% if task.actions.request %}
+    {% if task|is_rejected %}
+      <span class="badge badge-soft-danger">Rejected</span>
+    {% endif %}
     <button
       type="button"
-      class="btn btn-outline-primary btn-sm py-0 px-2"
+      class="btn btn-outline-primary btn-sm action-btn"
       data-bs-toggle="modal"
       data-bs-target="#request-modal"
       data-action-url="{% url 'tasks:request_completion' task.pk %}"
       data-task-name="{{ task.task_name }}"
     >Request Completion</button>
   {% elif task.completion_request == "awaiting" and task.assignee_user_id == request.user.pk %}
-    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" disabled>Awaiting approval</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm action-btn" disabled>Awaiting approval</button>
   {% endif %}
 
   {% if task.actions.approve %}
@@ -38,14 +45,17 @@
       action="{% url 'tasks:approve' task.pk %}"
       class="m-0"
       data-confirm="Approve and mark this task as completed?"
+      data-confirm-title="Approve Completion"
+      data-confirm-variant="success"
+      data-confirm-label="Approve"
     >
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Approve</button>
+      <button type="submit" class="btn btn-outline-success btn-sm action-btn">Approve</button>
     </form>
     <button
       type="button"
-      class="btn btn-outline-warning btn-sm py-0 px-2"
+      class="btn btn-outline-warning btn-sm action-btn"
       data-bs-toggle="modal"
       data-bs-target="#reject-modal"
       data-action-url="{% url 'tasks:reject' task.pk %}"
@@ -59,15 +69,33 @@
       action="{% url 'tasks:delete' task.pk %}"
       class="m-0"
       data-confirm="Delete this task permanently? This cannot be undone."
+      data-confirm-title="Delete Task"
+      data-confirm-variant="danger"
+      data-confirm-label="Delete"
     >
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ delete_next_url|default:request.get_full_path }}">
-      <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Delete</button>
+      <button type="submit" class="btn btn-outline-danger btn-sm action-btn">Delete</button>
     </form>
   {% endif %}
+
+  {% if task.status == "completed" and not task.actions.edit and not task.actions.delete %}
+    <span class="badge badge-soft-success">Completed</span>
+  {% elif not task.actions.edit and not task.actions.complete and not task.actions.request and not task.actions.approve and not task.actions.delete and task.completion_request != "awaiting" %}
+    <span class="badge badge-soft-secondary">{{ task.get_status_display }}</span>
+  {% endif %}
 </div>
-{% if task.actions.approve and task.completion_note %}
-  <div class="small text-muted mt-1" title="{{ task.completion_note }}">
-    Note: {{ task.completion_note|truncatechars:80 }}
-  </div>
+
+{% if task.status == "completed" and task.completion_note %}
+  {% include "tasks/_note_snippet.html" with label="Completion note" text=task.completion_note %}
+{% elif task|is_rejected %}
+  {% with reason=task|rejection_reason %}
+    {% if reason %}
+      {% include "tasks/_note_snippet.html" with label="Rejection reason" text=reason %}
+    {% endif %}
+  {% endwith %}
+{% elif task.completion_request == "awaiting" and task.completion_note %}
+  {% if task.actions.approve or task.assignee_user_id == request.user.pk %}
+    {% include "tasks/_note_snippet.html" with label="Completion note" text=task.completion_note %}
+  {% endif %}
 {% endif %}

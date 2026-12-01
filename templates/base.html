@@ -12,8 +12,8 @@
   {% endblock %}
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<body class="app-body" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
     <div class="container-fluid">
       <a class="navbar-brand" href="{% url 'core:home' %}">Richams Task Manager</a>
       {% if user.is_authenticated %}
@@ -85,6 +85,7 @@
     {% block content %}{% endblock %}
   </main>
 
+  {% include "components/_confirm_modal.html" %}
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
   <script src="{% static 'js/app.js' %}"></script>

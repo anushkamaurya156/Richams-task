@@ -9,8 +9,11 @@ from django.db.models import (
     ExpressionWrapper,
     F,
     IntegerField,
+    JSONField,
+    OuterRef,
     Q,
     QuerySet,
+    Subquery,
     Value,
     When,
 )
@@ -110,6 +113,16 @@ def annotate_task_fields(qs, today=None):
         output_field=IntegerField(),
     )
 
+    latest_workflow_qs = TaskHistory.objects.filter(
+        task_id=OuterRef("pk"),
+        event__in=[
+            TaskHistory.Event.COMPLETION_REQUESTED,
+            TaskHistory.Event.APPROVED,
+            TaskHistory.Event.REJECTED,
+            TaskHistory.Event.COMPLETED,
+        ],
+    ).order_by("-created_at", "-id")
+
     return qs.annotate(
         deadline_status=deadline_case,
         assignee_sort_name=Lower(Coalesce("assignee_user__full_name", "assignee_name")),
@@ -119,6 +132,14 @@ def annotate_task_fields(qs, today=None):
         span=ExpressionWrapper(
             F("end_date") - F("start_date"),
             output_field=DurationField(),
+        ),
+        latest_workflow_event=Subquery(
+            latest_workflow_qs.values("event")[:1],
+            output_field=CharField(),
+        ),
+        latest_workflow_detail=Subquery(
+            latest_workflow_qs.values("detail")[:1],
+            output_field=JSONField(),
         ),
     )
 
