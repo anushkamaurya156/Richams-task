@@ -41,16 +41,23 @@ self.addEventListener("activate", (event) => {
 function staleWhileRevalidate(request) {
   return caches.open(CACHE_NAME).then((cache) =>
     cache.match(request).then((cachedResponse) => {
-      const networkFetch = fetch(request).then((networkResponse) => {
-        if (
-          networkResponse &&
-          networkResponse.ok &&
-          networkResponse.type === "basic"
-        ) {
-          cache.put(request, networkResponse.clone());
-        }
-        return networkResponse;
-      });
+      const networkFetch = fetch(request)
+        .then((networkResponse) => {
+          if (
+            networkResponse &&
+            networkResponse.ok &&
+            networkResponse.type === "basic"
+          ) {
+            cache.put(request, networkResponse.clone());
+          }
+          return networkResponse;
+        })
+        .catch((err) => {
+          if (cachedResponse) {
+            return cachedResponse;
+          }
+          throw err;
+        });
       return cachedResponse || networkFetch;
     })
   );

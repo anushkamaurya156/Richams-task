@@ -5,6 +5,10 @@
   const DISMISS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
   const SW_URL = "/sw.js";
 
+  let deferredPrompt = null;
+  let showPromptCallback = null;
+  let hidePromptCallback = null;
+
   /**
    * Return true if the app is currently running in standalone display mode.
    * @returns {boolean}
@@ -73,6 +77,24 @@
     });
   }
 
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    if (isStandalone() || isDismissedRecently()) {
+      return;
+    }
+    deferredPrompt = event;
+    if (typeof showPromptCallback === "function") {
+      showPromptCallback();
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (typeof hidePromptCallback === "function") {
+      hidePromptCallback();
+    }
+  });
+
   /**
    * Initialize the install prompt banner and iOS Safari fallback hint.
    */
@@ -92,8 +114,6 @@
       return;
     }
 
-    let deferredPrompt = null;
-
     const hideBanner = () => {
       banner.hidden = true;
       installBtn.hidden = true;
@@ -102,17 +122,10 @@
       }
     };
 
-    dismissBtn.addEventListener("click", () => {
-      recordDismissal();
-      hideBanner();
-    });
-
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
+    const showInstallBanner = () => {
       if (isStandalone() || isDismissedRecently()) {
         return;
       }
-      deferredPrompt = event;
       if (descEl) {
         descEl.hidden = false;
       }
@@ -121,6 +134,14 @@
       }
       installBtn.hidden = false;
       banner.hidden = false;
+    };
+
+    showPromptCallback = showInstallBanner;
+    hidePromptCallback = hideBanner;
+
+    dismissBtn.addEventListener("click", () => {
+      recordDismissal();
+      hideBanner();
     });
 
     installBtn.addEventListener("click", () => {
@@ -142,10 +163,10 @@
         });
     });
 
-    window.addEventListener("appinstalled", () => {
-      deferredPrompt = null;
-      hideBanner();
-    });
+    if (deferredPrompt) {
+      showInstallBanner();
+      return;
+    }
 
     if (isIosSafari() && iosHintEl) {
       if (descEl) {
