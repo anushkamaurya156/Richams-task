@@ -154,6 +154,25 @@ LOGGING = {
     },
 }
 
+def ratelimit_client_ip(request):
+    """Return the proxy-appended client IP for django-ratelimit.
+
+    A reverse proxy (such as Railway's edge proxy) appends the real connecting
+    client IP as the rightmost entry in X-Forwarded-For, whereas a client can
+    spoof any leftmost entries. Fall back to REMOTE_ADDR if the header is absent.
+    """
+    xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    if xff:
+        rightmost = xff.split(",")[-1].strip()
+        if rightmost:
+            return rightmost
+    return request.META.get("REMOTE_ADDR", "")
+
+
+if env("TRUST_PROXY_SSL_HEADER"):
+    RATELIMIT_IP_META_KEY = "config.settings.ratelimit_client_ip"
+
+
 if not DEBUG:
     SECURE_SSL_REDIRECT = env("SECURE_SSL_REDIRECT")
     SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
