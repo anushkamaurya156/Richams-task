@@ -76,6 +76,28 @@ def assigned_by_me(request):
     )
 
 
+def task_detail(request, pk):
+    """Display a task's full details, allowed actions, and audit history."""
+    task = get_object_or_404(
+        selectors.dashboard_qs().select_related("created_by"),
+        pk=pk,
+    )
+    task.actions = permissions.actions_for(request.user, task)
+    history = selectors.task_history(task.pk)
+    next_url = _safe_next_url(request)
+    return render(
+        request,
+        "tasks/task_detail.html",
+        {
+            "task": task,
+            "history": history,
+            "next_url": next_url,
+            "delete_next_url": next_url,
+            "deadline_labels": selectors.DEADLINE_LABELS,
+        },
+    )
+
+
 def add_task(request):
     """Create a new task with duplicate-name detection."""
     duplicates = []

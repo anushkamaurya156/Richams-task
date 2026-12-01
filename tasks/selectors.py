@@ -17,7 +17,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce, Lower
 from django.utils import timezone
 
-from tasks.models import Task
+from tasks.models import Task, TaskHistory
 
 DEADLINE_STATUSES = ("upcoming", "near", "delayed", "on_time")
 
@@ -309,4 +309,13 @@ def task_list(base_qs, user, params, today=None):
         filtered=filtered,
         queryset=sorted_qs,
         kpis=kpis,
+    )
+
+
+def task_history(task_id):
+    """Return the latest 100 TaskHistory rows for a task, newest first."""
+    return (
+        TaskHistory.objects.filter(task_id=task_id)
+        .select_related("actor")
+        .order_by("-created_at", "-id")[:100]
     )

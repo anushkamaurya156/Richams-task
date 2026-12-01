@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static task_extras %}
+
+{% block title %}{{ task.po_ref }} - {{ task.task_name }} - Richams Task Manager{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-2">{{ task.po_ref }} - {{ task.task_name }}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if task.status == "completed" %}
+          <span class="badge text-bg-success">Completed</span>
+        {% else %}
+          <span class="badge text-bg-secondary">Pending</span>
+        {% endif %}
+        {% if task.completion_request == "awaiting" %}
+          <span class="badge text-bg-info">Awaiting Approval</span>
+        {% endif %}
+        {% include "tasks/_deadline_badge.html" with task=task %}
+      </div>
+    </div>
+    <div>
+      <a href="{{ next_url }}" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4 col-md-3 text-muted">PO/Ref</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.po_ref }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Task Name</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.task_name }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Start Date</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.start_date|date:"d M Y" }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">End Date</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.end_date|date:"d M Y" }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Duration</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.duration_days }} day{{ task.duration_days|pluralize }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Details</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.details|default:"—"|linebreaksbr }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Assignee</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.assignee_display }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Assigned By</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.assigner_display }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Priority</dt>
+        <dd class="col-sm-8 col-md-9">{% include "tasks/_priority_badge.html" with priority=task.priority %}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Task Status</dt>
+        <dd class="col-sm-8 col-md-9">{% include "tasks/_status_cell.html" with task=task %}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Latest Action / Follow-up</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.followup|default:"—"|linebreaksbr }}</dd>
+
+        {% if task.completion_note %}
+          <dt class="col-sm-4 col-md-3 text-muted">Completion note</dt>
+          <dd class="col-sm-8 col-md-9">{{ task.completion_note|linebreaksbr }}</dd>
+        {% endif %}
+
+        <dt class="col-sm-4 col-md-3 text-muted">Created by</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.created_by.full_name }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Created at</dt>
+        <dd class="col-sm-8 col-md-9">{{ task.created_at|date:"d M Y, H:i" }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Last updated</dt>
+        <dd class="col-sm-8 col-md-9 mb-0">{{ task.updated_at|date:"d M Y, H:i" }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="mb-4">
+    {% include "tasks/_task_actions.html" with task=task %}
+  </div>
+
+  <div class="card">
+    <div class="card-header fw-semibold">History</div>
+    <ul class="list-group list-group-flush">
+      {% for entry in history %}
+        {% with info=entry|format_history %}
+          <li class="list-group-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+              <span class="fw-semibold">{{ info.label }}</span>
+              <span class="small text-muted">
+                {% if entry.actor %}{{ entry.actor.full_name }}{% else %}Unknown user{% endif %}
+                &middot;
+                {{ entry.created_at|date:"d M Y, H:i" }}
+              </span>
+            </div>
+            {% if info.lines %}
+              <div class="mt-1 small">
+                {% for line in info.lines %}
+                  <div>{{ line }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if info.note %}
+              <div class="mt-1 small text-muted">{{ info.note }}</div>
+            {% endif %}
+          </li>
+        {% endwith %}
+      {% empty %}
+        <li class="list-group-item text-muted">No history recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% include "tasks/_action_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/task_actions.js' %}"></script>
+{% endblock %}

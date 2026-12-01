@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.urls import reverse
 
 
 class Task(models.Model):
@@ -135,6 +136,9 @@ class Task(models.Model):
         if self.assigner_user is not None:
             return self.assigner_user.full_name
         return self.assigner_name
+
+    def get_absolute_url(self):
+        return reverse("tasks:detail", args=[self.pk])
 
     def __str__(self):
         return f"{self.po_ref} - {self.task_name}"

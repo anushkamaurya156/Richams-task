@@ -1,0 +1,53 @@
+<div class="modal fade" id="request-modal" tabindex="-1" aria-labelledby="request-modal-label" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="request-modal-label">Request completion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="fw-semibold mb-2 js-modal-task-name"></p>
+          <div class="d-flex justify-content-between">
+            <label for="id_request_note" class="form-label">Completion note (optional)</label>
+            <small class="text-muted"><span class="js-char-count">0</span> / 300</small>
+          </div>
+          <textarea id="id_request_note" name="note" rows="3" maxlength="300" class="form-control"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="reject-modal" tabindex="-1" aria-labelledby="reject-modal-label" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="reject-modal-label">Reject completion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="fw-semibold mb-2 js-modal-task-name"></p>
+          <div class="d-flex justify-content-between">
+            <label for="id_reject_reason" class="form-label">Rejection reason <span class="text-danger">*</span></label>
+            <small class="text-muted"><span class="js-char-count">0</span> / 300</small>
+          </div>
+          <textarea id="id_reject_reason" name="reason" rows="3" maxlength="300" required class="form-control"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Reject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

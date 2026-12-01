@@ -90,7 +90,9 @@
       {% for task in page_obj %}
         <tr>
           <td class="col-po-ref text-nowrap">{{ task.po_ref }}</td>
-          <td class="col-task-name"><div class="line-clamp-2" title="{{ task.task_name }}">{{ task.task_name }}</div></td>
+          <td class="col-task-name">
+            <a href="{{ task.get_absolute_url }}?next={{ request.get_full_path|urlencode }}" class="line-clamp-2 text-decoration-none" title="{{ task.task_name }}">{{ task.task_name }}</a>
+          </td>
           <td class="col-date text-nowrap">{{ task.start_date|date:"d M Y" }}</td>
           <td class="col-date text-nowrap">{{ task.end_date|date:"d M Y" }}</td>
           <td class="col-duration text-nowrap">{{ task.duration_days }} day{{ task.duration_days|pluralize }}</td>
