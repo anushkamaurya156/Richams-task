@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+
+# Django / Environment
+.env
+staticfiles/
+*.sqlite3
+*.dump
+
+# Testing / IDE
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/

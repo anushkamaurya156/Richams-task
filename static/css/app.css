@@ -1,0 +1,11 @@
+.table-sticky-wrap {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.table-sticky thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bs-body-bg);
+}
