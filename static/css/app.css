@@ -370,3 +370,8 @@
     width: 100%;
   }
 }
+
+/* PWA Install Banner */
+.pwa-install-banner {
+  border-left: 3px solid #2563eb;
+}

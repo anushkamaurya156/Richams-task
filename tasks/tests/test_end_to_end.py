@@ -179,6 +179,9 @@ def test_all_urls_require_login_except_public_allowlist(client):
         reverse("accounts:register"),
         reverse("accounts:logout"),
         reverse("core:healthz"),
+        reverse("core:manifest"),
+        reverse("core:service_worker"),
+        reverse("core:offline"),
     }
     login_url = reverse("accounts:login")
 

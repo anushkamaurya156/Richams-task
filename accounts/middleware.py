@@ -13,16 +13,18 @@ class ForcePasswordChangeMiddleware:
     def __call__(self, request):
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated and user.must_change_password:
-            password_change_url = reverse("accounts:password_change")
-            logout_url = reverse("accounts:logout")
-            healthz_url = reverse("core:healthz")
+            exempt_paths = (
+                reverse("accounts:password_change"),
+                reverse("accounts:logout"),
+                reverse("core:healthz"),
+                reverse("core:manifest"),
+                reverse("core:service_worker"),
+                reverse("core:offline"),
+            )
             static_prefix = "/" + str(settings.STATIC_URL).lstrip("/")
 
             path = request.path
-            if (
-                path not in (password_change_url, logout_url, healthz_url)
-                and not path.startswith(static_prefix)
-            ):
+            if path not in exempt_paths and not path.startswith(static_prefix):
                 messages.warning(request, "Please set a new password to continue.")
                 return redirect("accounts:password_change")
 

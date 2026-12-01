@@ -117,6 +117,7 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+PWA_CACHE_VERSION = env.str("RAILWAY_GIT_COMMIT_SHA", default="dev-1")
 
 STORAGES = {
     "default": {

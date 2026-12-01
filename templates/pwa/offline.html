@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Offline | Richams Task Manager</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="app-body">
+  <main class="container py-5">
+    <div class="row justify-content-center mt-4">
+      <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-body p-4 text-center">
+            <h1 class="h4 mb-2">You are offline</h1>
+            <p class="text-muted mb-4">
+              Richams Task Manager requires an internet connection to load live company tasks.
+              Check your connection and try again.
+            </p>
+            <a href="/" class="btn btn-primary btn-sm">Try Again</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
