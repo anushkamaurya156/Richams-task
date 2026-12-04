@@ -1,7 +1,10 @@
-{% if priority == "high" %}
-  <span class="badge badge-soft-danger">High</span>
+{% load task_extras %}
+{% if priority == "urgent" %}
+  <span class="badge badge-soft-urgent">{{ priority|priority_badge_label }}</span>
+{% elif priority == "high" %}
+  <span class="badge badge-soft-danger">{{ priority|priority_badge_label }}</span>
 {% elif priority == "low" %}
-  <span class="badge badge-soft-info">Low</span>
+  <span class="badge badge-soft-info">{{ priority|priority_badge_label }}</span>
 {% else %}
-  <span class="badge badge-soft-secondary">Normal</span>
+  <span class="badge badge-soft-secondary">{{ priority|priority_badge_label }}</span>
 {% endif %}

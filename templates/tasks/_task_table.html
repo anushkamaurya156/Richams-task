@@ -1,44 +1,29 @@
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-  <div class="flex-grow-1 search-box-wrap">
-    <label for="search-input" class="visually-hidden">Search tasks</label>
-    <input
-      type="search"
-      id="search-input"
-      name="q"
-      form="filter-form"
-      class="form-control form-control-sm"
-      value="{{ q }}"
-      placeholder="Search PO/Ref, task, details, people..."
-      aria-label="Search tasks"
-    >
-  </div>
-  <div class="d-flex align-items-center gap-3">
-    <div class="small text-muted">
-      {% if page_obj.paginator.count > 0 %}
-        Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
-      {% else %}
-        Showing 0-0 of 0
-      {% endif %}
-    </div>
-    {% querystring scope=nav_key page=None as export_filtered_qs %}
-    {% if active_filter_count > 0 or q or filters.awaiting %}
-      <div class="btn-group">
-        <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-          Export CSV
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li>
-            <a class="dropdown-item" href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}">Export Filtered Tasks</a>
-          </li>
-          <li>
-            <a class="dropdown-item" href="{% url 'tasks:export_csv' %}?scope={{ nav_key }}">Export All Accessible Tasks</a>
-          </li>
-        </ul>
-      </div>
+<div class="d-flex flex-wrap justify-content-end align-items-center gap-3 mb-2">
+  <div class="small text-muted">
+    {% if page_obj.paginator.count > 0 %}
+      Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
     {% else %}
-      <a href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}" class="btn btn-outline-primary btn-sm">Export CSV</a>
+      Showing 0-0 of 0
     {% endif %}
   </div>
+  {% querystring scope=nav_key page=None as export_filtered_qs %}
+  {% if active_filter_count > 0 or q or filters.awaiting %}
+    <div class="btn-group">
+      <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+        Export CSV
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+          <a class="dropdown-item" href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}">Export Filtered Tasks</a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="{% url 'tasks:export_csv' %}?scope={{ nav_key }}">Export All Accessible Tasks</a>
+        </li>
+      </ul>
+    </div>
+  {% else %}
+    <a href="{% url 'tasks:export_csv' %}{{ export_filtered_qs }}" class="btn btn-outline-primary btn-sm">Export CSV</a>
+  {% endif %}
 </div>
 
 <div class="table-sticky-wrap">
@@ -66,7 +51,7 @@
         <th scope="col" class="col-date"{% if sort == 'end_date' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
           {% if sort == 'end_date' and dir == 'asc' %}{% querystring sort='end_date' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='end_date' dir='asc' page=None as sort_url %}{% endif %}
           <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
-            <span>End Date</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'end_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+            <span>Due</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'end_date' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
         <th scope="col" class="col-duration"{% if sort == 'duration' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
@@ -100,7 +85,12 @@
             <span>Task Status</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'status' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
           </a>
         </th>
-        <th scope="col" class="col-deadline">Deadline Status</th>
+        <th scope="col" class="col-deadline"{% if sort == 'deadline' %} aria-sort="{% if dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+          {% if sort == 'deadline' and dir == 'asc' %}{% querystring sort='deadline' dir='desc' page=None as sort_url %}{% else %}{% querystring sort='deadline' dir='asc' page=None as sort_url %}{% endif %}
+          <a href="{{ sort_url }}" hx-get="{{ sort_url }}" hx-target="#results" hx-push-url="true" class="sort-link">
+            <span>Deadline Status</span><span class="sort-indicator" aria-hidden="true">{% if sort == 'deadline' %}{% if dir == 'asc' %}&#9650;{% else %}&#9660;{% endif %}{% endif %}</span>
+          </a>
+        </th>
         <th scope="col" class="col-followup">Latest Action / Follow-up</th>
         {% if show_actions %}
           <th scope="col" class="col-actions">Actions</th>
@@ -115,15 +105,15 @@
             <a href="{{ task.get_absolute_url }}?next={{ request.get_full_path|urlencode }}" class="line-clamp-2 text-decoration-none" title="{{ task.task_name }}">{{ task.task_name }}</a>
           </td>
           <td class="col-date text-nowrap">{{ task.start_date|date:"d M Y" }}</td>
-          <td class="col-date text-nowrap">{{ task.end_date|date:"d M Y" }}</td>
-          <td class="col-duration text-nowrap">{{ task.duration_days }} day{{ task.duration_days|pluralize }}</td>
+          <td class="col-date text-nowrap">{% if task.due_at %}{{ task.due_at|date:"D d M, g:i A" }}{% else %}{{ task.end_date|date:"d M Y" }}{% endif %}</td>
+          <td class="col-duration text-nowrap">{{ task.window_label }}</td>
           <td class="col-details"><div class="line-clamp-2" title="{{ task.details }}">{{ task.details }}</div></td>
           <td class="col-person text-truncate" title="{{ task.assignee_display }}">{{ task.assignee_display }}</td>
           <td class="col-person text-truncate" title="{{ task.assigner_display }}">{{ task.assigner_display }}</td>
           <td class="col-priority text-nowrap">{% include "tasks/_priority_badge.html" with priority=task.priority %}</td>
           <td class="col-status">{% include "tasks/_status_cell.html" with task=task %}</td>
           <td class="col-deadline text-nowrap">{% include "tasks/_deadline_badge.html" with task=task %}</td>
-          <td class="col-followup"><div class="line-clamp-2" title="{{ task.followup }}">{{ task.followup }}</div></td>
+          {% include "tasks/_latest_action_cell.html" with task=task %}
           {% if show_actions %}
             <td class="col-actions text-nowrap">{% include "tasks/_task_actions.html" with task=task %}</td>
           {% endif %}
@@ -131,7 +121,11 @@
       {% empty %}
         <tr>
           <td colspan="{% if show_actions %}13{% else %}12{% endif %}" class="text-center text-muted py-4">
-            No tasks match the current filters.
+            {% if q %}
+              No tasks match "{{ q }}"{% if active_filter_count > 0 or filters.awaiting %} with the current filters{% endif %}.
+            {% else %}
+              No tasks match the current filters.
+            {% endif %}
           </td>
         </tr>
       {% endfor %}

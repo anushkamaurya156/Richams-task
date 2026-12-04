@@ -1,0 +1,44 @@
+{% load task_extras %}
+<td id="latest-action-{{ task.pk }}" class="col-followup"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  {% with meta=task|latest_action_meta %}
+    {% if task|can_view_log:request.user %}
+      <a
+        href="{% url 'tasks:action_log' task.pk %}"
+        class="action-log-trigger text-decoration-none d-block"
+        data-bs-toggle="modal"
+        data-bs-target="#action-log-modal"
+        hx-get="{% url 'tasks:action_log' task.pk %}"
+        hx-target="#action-log-modal-content"
+        hx-swap="innerHTML"
+        aria-label="Open action log for {{ task.po_ref }}"
+      >
+        {% if meta %}
+          <div class="line-clamp-2 text-body" title="{{ meta.body }}">{{ meta.body }}</div>
+          <div class="action-log-meta text-muted">
+            <span>{{ meta.who }}</span>
+            {% if meta.created_at %}
+              &middot; <span>{{ meta.created_at|date:"d M, H:i" }}</span>
+            {% endif %}
+            {% if meta.edited %}
+              &middot; <span class="fst-italic">edited</span>
+            {% endif %}
+          </div>
+        {% else %}
+          <span class="text-muted small">Open log&hellip;</span>
+        {% endif %}
+      </a>
+    {% else %}
+      {% if meta %}
+        <div class="line-clamp-2" title="{{ meta.body }}">{{ meta.body }}</div>
+        <div class="action-log-meta text-muted">
+          <span>{{ meta.who }}</span>
+          {% if meta.created_at %}
+            &middot; <span>{{ meta.created_at|date:"d M, H:i" }}</span>
+          {% endif %}
+        </div>
+      {% else %}
+        <span class="text-muted">&mdash;</span>
+      {% endif %}
+    {% endif %}
+  {% endwith %}
+</td>

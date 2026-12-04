@@ -97,14 +97,19 @@ class Command(BaseCommand):
         # Additional tasks to reach >= 45 total and exercise pagination (> 30 on Dashboard)
         extra_assignees = [alice, bob, carol, dave, None]
         extra_assigners = [alice, bob, carol, dave]
-        priorities = [Task.Priority.NORMAL, Task.Priority.HIGH, Task.Priority.LOW]
+        priorities = [
+            Task.Priority.URGENT,
+            Task.Priority.HIGH,
+            Task.Priority.NORMAL,
+            Task.Priority.LOW,
+        ]
         for idx in range(1, 29):
             po = f"PO-{200 + idx}"
             title = f"Operations Checklist Item {idx:02d}"
             start_offset = (idx % 14) - 7
             duration = (idx % 8) + 2
             end_offset = start_offset + duration
-            prio = priorities[idx % 3]
+            prio = priorities[idx % len(priorities)]
             assigner = extra_assigners[idx % len(extra_assigners)]
             assignee = extra_assignees[idx % len(extra_assignees)]
             assignee_name = f"External Partner {idx}" if assignee is None else ""

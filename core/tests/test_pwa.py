@@ -1,7 +1,7 @@
 import json
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 User = get_user_model()
@@ -67,3 +67,10 @@ class PwaEndpointTests(TestCase):
         for url_name in ("core:manifest", "core:service_worker", "core:offline"):
             response = self.client.get(reverse(url_name))
             self.assertEqual(response.status_code, 200, f"{url_name} was redirected")
+
+    @override_settings(PWA_CACHE_VERSION="shaabc1234")
+    def test_service_worker_uses_deploy_cache_version(self):
+        response = self.client.get(reverse("core:service_worker"))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode("utf-8")
+        self.assertIn('const CACHE_VERSION = "shaabc1234";', body)

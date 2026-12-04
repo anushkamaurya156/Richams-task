@@ -2,7 +2,8 @@ from datetime import date
 
 from django import template
 
-from tasks.models import Task, TaskHistory
+from tasks import permissions
+from tasks.models import Task, TaskAction, TaskHistory
 
 register = template.Library()
 
@@ -103,9 +104,9 @@ def format_history(entry):
 
 @register.filter
 def is_rejected(task):
-    """Return True if a pending task's latest workflow event was a rejection."""
+    """Return True if an open task's latest workflow event was a rejection."""
     return (
-        getattr(task, "status", None) == Task.Status.PENDING
+        getattr(task, "status", None) in (Task.Status.PENDING, Task.Status.IN_PROGRESS)
         and getattr(task, "completion_request", None) == Task.CompletionRequest.NONE
         and getattr(task, "latest_workflow_event", None) == TaskHistory.Event.REJECTED
     )
@@ -120,3 +121,50 @@ def rejection_reason(task):
     if isinstance(detail, dict):
         return str(detail.get("reason") or "")
     return ""
+
+
+@register.filter
+def latest_action_meta(task):
+    """Return display dict for a task's annotated latest TaskAction without extra queries."""
+    body = getattr(task, "latest_action_body", None)
+    if not body:
+        return None
+
+    kind = getattr(task, "latest_action_kind", None)
+    author_id = getattr(task, "latest_action_author_id", None)
+    author_name = getattr(task, "latest_action_author_name", None)
+
+    if author_id is None or kind in TaskAction.SYSTEM_KINDS:
+        who_label = "System"
+    else:
+        base_author = author_name or "Unknown"
+        recipient = task.recipient_for_author_id(author_id)
+        who_label = f"{base_author} \u2192 {recipient}" if recipient else base_author
+
+    return {
+        "body": body,
+        "who": who_label,
+        "created_at": getattr(task, "latest_action_created_at", None),
+        "edited": bool(getattr(task, "latest_action_edited_at", None)),
+    }
+
+
+@register.filter
+def can_view_log(task, user):
+    """Return True if user may open and post to the task's action log."""
+    return permissions.can_view_action_log(user, task)
+
+
+_PRIORITY_BADGE_LABELS = Task.Priority.badge_labels()
+
+
+@register.filter
+def priority_badge_label(priority: str) -> str:
+    """Return 'ShortName · hint' label from Task.Priority."""
+    return _PRIORITY_BADGE_LABELS.get(priority, str(priority or ""))
+
+
+@register.filter
+def deadline_countdown(task) -> str:
+    """Return server-rendered countdown text for a task's deadline."""
+    return task.deadline_info().get("countdown", "")

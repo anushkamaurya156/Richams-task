@@ -23,6 +23,18 @@
     </form>
   {% endif %}
 
+  {% if task.actions.acknowledge %}
+    <form
+      method="post"
+      action="{% url 'tasks:acknowledge' task.pk %}"
+      class="m-0"
+    >
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-outline-primary btn-sm action-btn">Acknowledge</button>
+    </form>
+  {% endif %}
+
   {% if task.actions.request %}
     {% if task|is_rejected %}
       <span class="badge badge-soft-danger">Rejected</span>
@@ -35,7 +47,7 @@
       data-action-url="{% url 'tasks:request_completion' task.pk %}"
       data-task-name="{{ task.task_name }}"
     >Request Completion</button>
-  {% elif task.completion_request == "awaiting" and task.assignee_user_id == request.user.pk %}
+  {% elif task.status == "awaiting_review" and task.assignee_user_id == request.user.pk %}
     <button type="button" class="btn btn-outline-secondary btn-sm action-btn" disabled>Awaiting approval</button>
   {% endif %}
 

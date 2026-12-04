@@ -55,4 +55,38 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const toggleBtn = target.closest(".js-toggle-edit-action");
+    if (!toggleBtn) {
+      return;
+    }
+    const targetId = toggleBtn.getAttribute("data-target-id");
+    if (!targetId) {
+      return;
+    }
+    const formEl = document.getElementById(targetId);
+    if (formEl) {
+      formEl.classList.toggle("d-none");
+    }
+  });
+
+  document.addEventListener("htmx:afterSwap", (event) => {
+    const target = event.detail && event.detail.target;
+    if (!target || target.id !== "action-log-modal-content") {
+      return;
+    }
+    const feed = document.getElementById("action-log-feed");
+    if (feed) {
+      feed.scrollTop = feed.scrollHeight;
+    }
+    const msgInput = document.getElementById("action-log-message-input");
+    if (msgInput) {
+      msgInput.focus();
+    }
+  });
 });

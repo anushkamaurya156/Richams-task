@@ -36,6 +36,7 @@ def test_assigned_to_me_shows_completed_badge_and_completion_note(client, user, 
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, task.pk)
     services.request_completion(other_user, task.pk, note="Finished all deliverables and verified.")
     services.approve_completion(user, task.pk)
 
@@ -54,6 +55,7 @@ def test_assigned_to_me_and_detail_show_rejected_badge_and_reason(client, user, 
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, task.pk)
     services.request_completion(other_user, task.pk, note="Initial attempt")
     services.reject_completion(user, task.pk, reason="Missing signed QA checklist")
 
@@ -78,6 +80,7 @@ def test_long_notes_use_expandable_disclosure_in_assigned_to_me(client, user, ot
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, task.pk)
     services.request_completion(other_user, task.pk, note="Done")
     services.reject_completion(user, task.pk, reason=long_reason)
 
@@ -96,12 +99,13 @@ def test_rerequested_task_clears_rejected_indicator_and_shows_new_note(client, u
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, task.pk)
     services.request_completion(other_user, task.pk, note="Attempt 1")
     services.reject_completion(user, task.pk, reason="Fix typo")
     services.request_completion(other_user, task.pk, note="Attempt 2 fixed")
 
     client.force_login(other_user)
     body = client.get(reverse("tasks:assigned_to_me")).content.decode()
-    assert "Awaiting approval" in body
+    assert "Awaiting Review" in body
     assert "Attempt 2 fixed" in body
     assert "Fix typo" not in body

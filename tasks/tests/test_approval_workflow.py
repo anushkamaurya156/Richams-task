@@ -29,8 +29,19 @@ def test_full_state_machine_and_history_sequence(client, user, other_user):
         },
     )
 
-    # 1. Assignee requests completion
+    # 1. Assignee acknowledges and requests completion
     client.force_login(user)
+    r_ack = client.post(
+        reverse("tasks:acknowledge", args=[task.pk]),
+        {"next": reverse("tasks:assigned_to_me")},
+        follow=True,
+    )
+    assert r_ack.status_code == 200
+    assert "Task acknowledged." in r_ack.content.decode()
+    task.refresh_from_db()
+    assert task.status == Task.Status.IN_PROGRESS
+    assert task.acknowledged_at is not None
+
     r1 = client.post(
         reverse("tasks:request_completion", args=[task.pk]),
         {"note": "First attempt done", "next": reverse("tasks:assigned_to_me")},
@@ -39,12 +50,12 @@ def test_full_state_machine_and_history_sequence(client, user, other_user):
     assert r1.status_code == 200
     assert "Completion request sent." in r1.content.decode()
     task.refresh_from_db()
-    assert task.status == Task.Status.PENDING
+    assert task.status == Task.Status.AWAITING_REVIEW
     assert task.completion_request == Task.CompletionRequest.AWAITING
     assert task.completion_note == "First attempt done"
     assert task.requested_at is not None
 
-    # 2. Assigner rejects with reason
+    # 2. Assigner rejects (sends back) with reason
     client.force_login(other_user)
     r2 = client.post(
         reverse("tasks:reject", args=[task.pk]),
@@ -52,9 +63,9 @@ def test_full_state_machine_and_history_sequence(client, user, other_user):
         follow=True,
     )
     assert r2.status_code == 200
-    assert "Task rejected and returned to Pending." in r2.content.decode()
+    assert "Task sent back to In Progress." in r2.content.decode()
     task.refresh_from_db()
-    assert task.status == Task.Status.PENDING
+    assert task.status == Task.Status.IN_PROGRESS
     assert task.completion_request == Task.CompletionRequest.NONE
     assert task.completion_note == ""
     assert task.requested_at is None
@@ -127,6 +138,7 @@ def test_role_checks_for_approval_workflow(client, user, other_user):
 
     # Assignee cannot approve or reject even when awaiting
     client.force_login(user)
+    client.post(reverse("tasks:acknowledge", args=[delegated.pk]))
     client.post(reverse("tasks:request_completion", args=[delegated.pk]))
     assert client.post(reverse("tasks:approve", args=[delegated.pk])).status_code == 403
     assert client.post(reverse("tasks:reject", args=[delegated.pk]), {"reason": "No"}).status_code == 403
@@ -137,8 +149,9 @@ def test_state_changed_guards_and_idempotency(client, user, other_user):
     today = timezone.localdate()
     task = make_task(other_user, assignee_user=user, assigner_user=other_user)
 
-    # Second request -> StateChanged message, only 1 history row
+    # Acknowledge, then second request -> StateChanged message, only 1 history row
     client.force_login(user)
+    client.post(reverse("tasks:acknowledge", args=[task.pk]))
     client.post(reverse("tasks:request_completion", args=[task.pk]), {"note": "Done"})
     r_dup_req = client.post(
         reverse("tasks:request_completion", args=[task.pk]),
@@ -184,6 +197,7 @@ def test_reject_validation_rejects_blank_and_over_300(client, user, other_user, 
         other_user,
         assignee_user=user,
         assigner_user=other_user,
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         completion_note="Keep me",
         requested_at=timezone.now(),
@@ -203,7 +217,13 @@ def test_reject_validation_rejects_blank_and_over_300(client, user, other_user, 
 
 @pytest.mark.django_db
 def test_request_note_over_300_fails(client, user, other_user):
-    task = make_task(other_user, assignee_user=user, assigner_user=other_user)
+    task = make_task(
+        other_user,
+        assignee_user=user,
+        assigner_user=other_user,
+        status=Task.Status.IN_PROGRESS,
+        acknowledged_at=timezone.now(),
+    )
     client.force_login(user)
     resp = client.post(
         reverse("tasks:request_completion", args=[task.pk]),
@@ -225,6 +245,7 @@ def test_deadline_status_after_approval(client, user, other_user):
         assigner_user=other_user,
         start_date=today - timedelta(days=5),
         end_date=today - timedelta(days=1),
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         requested_at=timezone.now(),
     )
@@ -234,6 +255,7 @@ def test_deadline_status_after_approval(client, user, other_user):
         assigner_user=other_user,
         start_date=today,
         end_date=today + timedelta(days=5),
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         requested_at=timezone.now(),
     )
@@ -254,6 +276,7 @@ def test_actions_column_ui_and_awaiting_banner_and_filter(client, user, other_us
         task_name="Waiting Task",
         assignee_user=user,
         assigner_user=other_user,
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         completion_note=long_note,
         requested_at=timezone.now(),
@@ -263,6 +286,8 @@ def test_actions_column_ui_and_awaiting_banner_and_filter(client, user, other_us
         task_name="Plain Delegated Task",
         assignee_user=user,
         assigner_user=other_user,
+        status=Task.Status.IN_PROGRESS,
+        acknowledged_at=timezone.now(),
     )
 
     # Assignee sees Request Completion for plain, disabled Awaiting approval for awaiting

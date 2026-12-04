@@ -74,7 +74,7 @@ def test_dashboard_12_headers_in_exact_order(client, user):
         "PO/Ref",
         "Task Name",
         "Start Date",
-        "End Date",
+        "Due",
         "Duration",
         "Details",
         "Assignee",
@@ -89,29 +89,40 @@ def test_dashboard_12_headers_in_exact_order(client, user):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "status,end_offset,completed_offset,expected_label",
+    "status,hours_to_due,finished_offset_hours,expected_label",
     [
-        (Task.Status.PENDING, 10, None, "Upcoming"),
-        (Task.Status.PENDING, 2, None, "Near Deadline"),
-        (Task.Status.PENDING, -2, None, "Delayed"),
-        (Task.Status.COMPLETED, 0, 0, "On Time"),
+        (Task.Status.IN_PROGRESS, 30, None, "On Track"),
+        (Task.Status.IN_PROGRESS, 4, None, "Near Deadline"),
+        (Task.Status.IN_PROGRESS, -2, None, "Delayed"),
+        (Task.Status.COMPLETED, 5, -2, "On Time"),
     ],
 )
 def test_deadline_status_cell_and_task_status_cell_separation(
-    client, user, status, end_offset, completed_offset, expected_label
+    client, user, status, hours_to_due, finished_offset_hours, expected_label
 ):
-    today = timezone.localdate()
+    from datetime import datetime
+    from unittest.mock import patch
+    from zoneinfo import ZoneInfo
+
+    now = datetime(2026, 12, 4, 12, 0, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    started = now - timedelta(hours=10)
+    due = now + timedelta(hours=hours_to_due)
+    warn = due - timedelta(hours=9)
+    completed_at = (due + timedelta(hours=finished_offset_hours)) if finished_offset_hours is not None else None
     make_task(
         user,
         po_ref="PO-DL-CELL",
         task_name="Deadline Cell Task",
-        start_date=today - timedelta(days=5),
-        end_date=today + timedelta(days=end_offset),
+        clock_started_at=started,
+        due_at=due,
+        warn_at=warn,
         status=status,
-        completed_on=(today + timedelta(days=completed_offset)) if completed_offset is not None else None,
+        completed_at=completed_at,
+        completed_on=completed_at.date() if completed_at else None,
     )
     client.force_login(user)
-    resp = client.get(reverse("tasks:dashboard"))
+    with patch("django.utils.timezone.now", return_value=now):
+        resp = client.get(reverse("tasks:dashboard"))
     assert resp.status_code == 200
     html = resp.content.decode()
 
@@ -293,3 +304,122 @@ def test_dashboard_constant_query_count_5_vs_30(client, user, other_user):
         r30 = client.get(reverse("tasks:dashboard"))
     assert r30.status_code == 200
     assert len(ctx_30) == len(ctx_5)
+
+
+@pytest.mark.django_db
+def test_search_input_lives_inside_filter_form_outside_results(client, user):
+    client.force_login(user)
+    resp = client.get(reverse("tasks:dashboard"), {"q": "Alpha"})
+    assert resp.status_code == 200
+    html = resp.content.decode()
+
+    form_match = re.search(r'<form[^>]*id="filter-form"[^>]*>(.*?)</form>', html, re.DOTALL)
+    assert form_match is not None
+    assert 'id="search-input"' in form_match.group(1)
+    assert 'value="Alpha"' in form_match.group(1)
+
+    results_match = re.search(r'<div[^>]*id="results"[^>]*>(.*)', html, re.DOTALL)
+    assert results_match is not None
+    assert 'id="search-input"' not in results_match.group(1)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url_name",
+    ["tasks:dashboard", "tasks:my_work", "tasks:assigned_to_me", "tasks:assigned_by_me"],
+)
+def test_htmx_search_works_across_list_views_and_preserves_input(client, user, other_user, url_name):
+    if url_name == "tasks:my_work":
+        assignee, assigner = user, user
+    elif url_name == "tasks:assigned_to_me":
+        assignee, assigner = user, other_user
+    elif url_name == "tasks:assigned_by_me":
+        assignee, assigner = other_user, user
+    else:
+        assignee, assigner = user, other_user
+
+    make_task(
+        user,
+        po_ref="PO-SRCH-1",
+        task_name="Needle Task",
+        details="Urgent Customs",
+        assignee_user=assignee,
+        assigner_user=assigner,
+    )
+    make_task(
+        user,
+        po_ref="PO-SRCH-2",
+        task_name="Haystack Task",
+        details="Routine Check",
+        assignee_user=assignee,
+        assigner_user=assigner,
+    )
+
+    client.force_login(user)
+    resp = client.get(reverse(url_name), {"q": "needle"}, HTTP_HX_REQUEST="true")
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "<html" not in html
+    assert 'id="search-input"' not in html
+    assert "Needle Task" in html
+    assert "Haystack Task" not in html
+
+
+@pytest.mark.django_db
+def test_htmx_search_combines_with_filters_sort_and_empty_message(client, user):
+    today = timezone.localdate()
+    make_task(
+        user,
+        po_ref="CMB-1",
+        task_name="Alpha Report",
+        priority=Task.Priority.HIGH,
+        start_date=today,
+        end_date=today + timedelta(days=5),
+    )
+    make_task(
+        user,
+        po_ref="CMB-2",
+        task_name="Alpha Summary",
+        priority=Task.Priority.LOW,
+        start_date=today,
+        end_date=today + timedelta(days=2),
+    )
+
+    client.force_login(user)
+    resp = client.get(
+        reverse("tasks:dashboard"),
+        {"q": "alpha", "priority": "high", "sort": "end_date", "dir": "asc"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "Alpha Report" in html
+    assert "Alpha Summary" not in html
+
+    empty_resp = client.get(
+        reverse("tasks:dashboard"),
+        {"q": "nonexistent-xyz"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert empty_resp.status_code == 200
+    empty_html = empty_resp.content.decode()
+    assert 'No tasks match "nonexistent-xyz".' in empty_html
+
+
+@pytest.mark.django_db
+def test_urgent_priority_badge_kpi_filter_and_csv(client, user):
+    make_task(user, po_ref="URG-1", task_name="Urgent Task", priority=Task.Priority.URGENT)
+    client.force_login(user)
+
+    resp = client.get(reverse("tasks:dashboard"), {"priority": "urgent"})
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "badge-soft-urgent" in html
+    assert "kpi-card--urgent" in html
+    assert '<option value="urgent" selected>Urgent</option>' in html
+
+    csv_resp = client.get(reverse("tasks:export_csv"), {"scope": "dashboard", "priority": "urgent"})
+    assert csv_resp.status_code == 200
+    csv_body = b"".join(csv_resp.streaming_content).decode("utf-8-sig")
+    assert "Urgent" in csv_body
+    assert "URG-1" in csv_body

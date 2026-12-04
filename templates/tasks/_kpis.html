@@ -23,19 +23,33 @@
         <div class="col-12 col-md-5 col-xl-4">
           <div class="kpi-group-label">Task Progress</div>
           <div class="row g-2">
-            <div class="col-4">
+            <div class="col-6 col-sm">
               <div class="kpi-card kpi-card--neutral">
                 <div class="kpi-value">{{ kpis.total }}</div>
-                <div class="kpi-label">Total Tasks</div>
+                <div class="kpi-label">Total</div>
               </div>
             </div>
-            <div class="col-4">
+            <div class="col-6 col-sm">
               <div class="kpi-card kpi-card--neutral">
                 <div class="kpi-value">{{ kpis.pending }}</div>
                 <div class="kpi-label">Pending</div>
               </div>
             </div>
-            <div class="col-4">
+            <div class="col-6 col-sm">
+              <div class="kpi-card kpi-card--primary">
+                <div class="kpi-value text-primary">{{ kpis.in_progress }}</div>
+                <div class="kpi-label">In Progress</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm">
+              <a href="{{ request.path }}?status=awaiting_review" class="text-decoration-none d-block">
+                <div class="kpi-card kpi-card--awaiting">
+                  <div class="kpi-value kpi-value--awaiting">{{ kpis.awaiting_review }}</div>
+                  <div class="kpi-label">Awaiting Review</div>
+                </div>
+              </a>
+            </div>
+            <div class="col-6 col-sm">
               <div class="kpi-card kpi-card--success">
                 <div class="kpi-value text-success">{{ kpis.completed }}</div>
                 <div class="kpi-label">Completed</div>
@@ -49,8 +63,8 @@
           <div class="row g-2">
             <div class="col-6 col-sm-3">
               <div class="kpi-card kpi-card--primary">
-                <div class="kpi-value text-primary">{{ kpis.upcoming }}</div>
-                <div class="kpi-label">Upcoming</div>
+                <div class="kpi-value text-primary">{{ kpis.on_track }}</div>
+                <div class="kpi-label">On Track</div>
               </div>
             </div>
             <div class="col-6 col-sm-3">
@@ -77,19 +91,25 @@
         <div class="col-12 col-xl-3">
           <div class="kpi-group-label">Priority</div>
           <div class="row g-2">
-            <div class="col-4">
+            <div class="col-6 col-sm-3">
+              <div class="kpi-card kpi-card--urgent">
+                <div class="kpi-value kpi-value--urgent">{{ kpis.urgent }}</div>
+                <div class="kpi-label">Urgent</div>
+              </div>
+            </div>
+            <div class="col-6 col-sm-3">
               <div class="kpi-card kpi-card--danger">
                 <div class="kpi-value text-danger">{{ kpis.high }}</div>
                 <div class="kpi-label">High</div>
               </div>
             </div>
-            <div class="col-4">
+            <div class="col-6 col-sm-3">
               <div class="kpi-card kpi-card--neutral">
                 <div class="kpi-value text-secondary">{{ kpis.normal }}</div>
                 <div class="kpi-label">Normal</div>
               </div>
             </div>
-            <div class="col-4">
+            <div class="col-6 col-sm-3">
               <div class="kpi-card kpi-card--info">
                 <div class="kpi-value text-info-emphasis">{{ kpis.low }}</div>
                 <div class="kpi-label">Low</div>

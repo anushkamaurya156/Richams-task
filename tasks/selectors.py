@@ -1,11 +1,13 @@
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.db.models import (
     Case,
     CharField,
     Count,
+    DateTimeField,
     DurationField,
+    Exists,
     ExpressionWrapper,
     F,
     IntegerField,
@@ -14,37 +16,31 @@ from django.db.models import (
     Q,
     QuerySet,
     Subquery,
+    TextField,
     Value,
     When,
 )
 from django.db.models.functions import Coalesce, Lower
 from django.utils import timezone
 
-from tasks.models import Task, TaskHistory
+from tasks.deadlines import DEADLINE_LABELS, DEADLINE_STATUSES, IST
+from tasks.models import Task, TaskAction, TaskHistory
 
-DEADLINE_STATUSES = ("upcoming", "near", "delayed", "on_time")
-
-DEADLINE_LABELS = {
-    "upcoming": "Upcoming",
-    "near": "Near Deadline",
-    "delayed": "Delayed",
-    "on_time": "On Time",
-}
-
-_VALID_STATUSES = {"all", Task.Status.PENDING, Task.Status.COMPLETED}
+_VALID_STATUSES = {"all", *Task.Status.values}
 _VALID_DEADLINES = {"all", *DEADLINE_STATUSES}
-_VALID_PRIORITIES = {"all", Task.Priority.NORMAL, Task.Priority.HIGH, Task.Priority.LOW}
+_VALID_PRIORITIES = {"all", *Task.Priority.values}
 
 _SORT_FIELDS = {
     "po_ref": ("po_ref",),
     "task_name": ("task_name",),
     "start_date": ("start_date",),
-    "end_date": ("end_date",),
-    "duration": ("span",),
+    "end_date": ("due_at", "end_date"),
+    "duration": ("clock_window", "span"),
     "assignee": ("assignee_sort_name",),
     "assigned_by": ("assigner_sort_name",),
     "priority": ("priority_rank",),
-    "status": ("status_rank", "end_date"),
+    "status": ("status_rank", "due_at"),
+    "deadline": ("deadline_rank", "due_at"),
 }
 
 
@@ -68,47 +64,71 @@ class TaskListResult:
     kpis: dict[str, int]
 
 
-def annotate_task_fields(qs, today=None):
-    """Annotate computed deadline_status, sort helpers, ranks, and duration span."""
-    ref_date = today or timezone.localdate()
-    near_cutoff = ref_date + timedelta(days=3)
+def annotate_task_fields(qs, today=None, now=None):
+    """Annotate computed deadline_status, sort helpers, ranks, and latest action."""
+    if now is not None:
+        ref_now = now
+    elif today is not None:
+        ref_now = datetime.combine(today, time(12, 0, 0), tzinfo=IST)
+    else:
+        ref_now = timezone.now()
+
+    qs = qs.annotate(
+        finished_at_eff=Coalesce("completion_requested_at", "completed_at", "updated_at"),
+    )
 
     deadline_case = Case(
         When(
-            status=Task.Status.COMPLETED,
-            completed_on__lte=F("end_date"),
+            status__in=[Task.Status.AWAITING_REVIEW, Task.Status.COMPLETED],
+            due_at__isnull=False,
+            finished_at_eff__lte=F("due_at"),
             then=Value("on_time"),
         ),
         When(
-            status=Task.Status.COMPLETED,
-            completed_on__gt=F("end_date"),
+            status__in=[Task.Status.AWAITING_REVIEW, Task.Status.COMPLETED],
+            due_at__isnull=False,
+            finished_at_eff__gt=F("due_at"),
             then=Value("delayed"),
         ),
         When(
-            status=Task.Status.PENDING,
-            end_date__lt=ref_date,
+            status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
+            due_at__isnull=False,
+            due_at__lt=ref_now,
             then=Value("delayed"),
         ),
         When(
-            status=Task.Status.PENDING,
-            end_date__lte=near_cutoff,
+            status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
+            warn_at__isnull=False,
+            warn_at__lte=ref_now,
             then=Value("near"),
         ),
-        default=Value("upcoming"),
+        default=Value("on_track"),
         output_field=CharField(),
     )
 
+    deadline_rank_case = Case(
+        When(deadline_status="delayed", then=Value(1)),
+        When(deadline_status="near", then=Value(2)),
+        When(deadline_status="on_track", then=Value(3)),
+        When(deadline_status="on_time", then=Value(4)),
+        default=Value(3),
+        output_field=IntegerField(),
+    )
+
     priority_case = Case(
-        When(priority=Task.Priority.HIGH, then=Value(1)),
-        When(priority=Task.Priority.NORMAL, then=Value(2)),
-        When(priority=Task.Priority.LOW, then=Value(3)),
-        default=Value(2),
+        *(
+            When(priority=value, then=Value(idx))
+            for idx, value in enumerate(Task.Priority.rank_order(), start=1)
+        ),
+        default=Value(len(Task.Priority.rank_order()) + 1),
         output_field=IntegerField(),
     )
 
     status_case = Case(
         When(status=Task.Status.PENDING, then=Value(0)),
-        When(status=Task.Status.COMPLETED, then=Value(1)),
+        When(status=Task.Status.IN_PROGRESS, then=Value(1)),
+        When(status=Task.Status.AWAITING_REVIEW, then=Value(2)),
+        When(status=Task.Status.COMPLETED, then=Value(3)),
         default=Value(0),
         output_field=IntegerField(),
     )
@@ -123,12 +143,20 @@ def annotate_task_fields(qs, today=None):
         ],
     ).order_by("-created_at", "-id")
 
+    latest_action_qs = TaskAction.objects.filter(
+        task_id=OuterRef("pk"),
+    ).order_by("-created_at", "-id")
+
     return qs.annotate(
         deadline_status=deadline_case,
         assignee_sort_name=Lower(Coalesce("assignee_user__full_name", "assignee_name")),
         assigner_sort_name=Lower(Coalesce("assigner_user__full_name", "assigner_name")),
         priority_rank=priority_case,
         status_rank=status_case,
+        clock_window=ExpressionWrapper(
+            F("due_at") - F("clock_started_at"),
+            output_field=DurationField(),
+        ),
         span=ExpressionWrapper(
             F("end_date") - F("start_date"),
             output_field=DurationField(),
@@ -141,46 +169,75 @@ def annotate_task_fields(qs, today=None):
             latest_workflow_qs.values("detail")[:1],
             output_field=JSONField(),
         ),
-    )
+        latest_action_id=Subquery(
+            latest_action_qs.values("id")[:1],
+            output_field=IntegerField(),
+        ),
+        latest_action_body=Subquery(
+            latest_action_qs.values("body")[:1],
+            output_field=TextField(),
+        ),
+        latest_action_kind=Subquery(
+            latest_action_qs.values("kind")[:1],
+            output_field=CharField(),
+        ),
+        latest_action_created_at=Subquery(
+            latest_action_qs.values("created_at")[:1],
+            output_field=DateTimeField(),
+        ),
+        latest_action_edited_at=Subquery(
+            latest_action_qs.values("edited_at")[:1],
+            output_field=DateTimeField(),
+        ),
+        latest_action_author_id=Subquery(
+            latest_action_qs.values("author_id")[:1],
+            output_field=IntegerField(),
+        ),
+        latest_action_author_name=Subquery(
+            latest_action_qs.values("author__full_name")[:1],
+            output_field=CharField(),
+        ),
+    ).annotate(deadline_rank=deadline_rank_case)
 
 
-def _base_qs(today=None):
+def _base_qs(today=None, now=None):
     return annotate_task_fields(
         Task.objects.select_related("assignee_user", "assigner_user"),
         today=today,
+        now=now,
     )
 
 
-def dashboard_qs(today=None):
+def dashboard_qs(today=None, now=None):
     """Return all tasks for the read-only company dashboard."""
-    return _base_qs(today=today)
+    return _base_qs(today=today, now=now)
 
 
-def my_work_qs(user, today=None):
+def my_work_qs(user, today=None, now=None):
     """Return tasks assigned to user by self or a manual assigner."""
-    return _base_qs(today=today).filter(
+    return _base_qs(today=today, now=now).filter(
         Q(assignee_user=user) & (Q(assigner_user=user) | Q(assigner_user__isnull=True))
     )
 
 
-def assigned_to_me_qs(user, today=None):
+def assigned_to_me_qs(user, today=None, now=None):
     """Return tasks assigned to user by another registered user."""
-    return _base_qs(today=today).filter(
+    return _base_qs(today=today, now=now).filter(
         Q(assignee_user=user) & Q(assigner_user__isnull=False) & ~Q(assigner_user=user)
     )
 
 
-def assigned_by_me_qs(user, today=None):
+def assigned_by_me_qs(user, today=None, now=None):
     """Return tasks assigned by user to another registered user or a manual assignee."""
-    return _base_qs(today=today).filter(
+    return _base_qs(today=today, now=now).filter(
         Q(assigner_user=user) & (Q(assignee_user__isnull=True) | ~Q(assignee_user=user))
     )
 
 
 def awaiting_count(user):
-    """Return the number of tasks assigned by user with an awaiting completion request."""
+    """Return the number of tasks assigned by user awaiting review."""
     return assigned_by_me_qs(user).filter(
-        completion_request=Task.CompletionRequest.AWAITING
+        status=Task.Status.AWAITING_REVIEW
     ).count()
 
 
@@ -259,7 +316,7 @@ def apply_filters(qs, filters, user):
         qs = qs.filter(assigner_user_id=int(filters.assigned_by))
 
     if filters.awaiting:
-        qs = qs.filter(completion_request=Task.CompletionRequest.AWAITING)
+        qs = qs.filter(status=Task.Status.AWAITING_REVIEW)
 
     return qs
 
@@ -277,6 +334,7 @@ def apply_search(qs, q):
             | Q(assigner_name__icontains=token)
             | Q(assignee_user__full_name__icontains=token)
             | Q(assigner_user__full_name__icontains=token)
+            | Exists(TaskAction.objects.filter(task_id=OuterRef("pk"), body__icontains=token))
         )
     return qs
 
@@ -301,11 +359,14 @@ def compute_kpis(qs):
     data = qs.order_by().aggregate(
         total=Count("id"),
         pending=Count("id", filter=Q(status=Task.Status.PENDING)),
+        in_progress=Count("id", filter=Q(status=Task.Status.IN_PROGRESS)),
+        awaiting_review=Count("id", filter=Q(status=Task.Status.AWAITING_REVIEW)),
         completed=Count("id", filter=Q(status=Task.Status.COMPLETED)),
-        upcoming=Count("id", filter=Q(deadline_status="upcoming")),
+        on_track=Count("id", filter=Q(deadline_status="on_track")),
         near=Count("id", filter=Q(deadline_status="near")),
         delayed=Count("id", filter=Q(deadline_status="delayed")),
         on_time=Count("id", filter=Q(deadline_status="on_time")),
+        urgent=Count("id", filter=Q(priority=Task.Priority.URGENT)),
         high=Count("id", filter=Q(priority=Task.Priority.HIGH)),
         normal=Count("id", filter=Q(priority=Task.Priority.NORMAL)),
         low=Count("id", filter=Q(priority=Task.Priority.LOW)),
@@ -339,4 +400,13 @@ def task_history(task_id):
         TaskHistory.objects.filter(task_id=task_id)
         .select_related("actor")
         .order_by("-created_at", "-id")[:100]
+    )
+
+
+def task_action_log(task_id: int):
+    """Return all TaskAction entries for a task, oldest to newest."""
+    return (
+        TaskAction.objects.filter(task_id=task_id)
+        .select_related("author", "task", "task__assignee_user", "task__assigner_user")
+        .order_by("created_at", "id")
     )

@@ -51,7 +51,7 @@ def test_csv_export_exports_all_pages_and_special_characters(client, user, other
     assert 'Task 29, "quoted"' in task_names
     details_set = {r[5] for r in rows[1:]}
     assert "Line 1\nLine 2 for 0" in details_set
-    assert rows[1][13] == "Follow-up: café & check"
+    assert rows[1][16] == "Follow-up: café & check"
 
 
 @pytest.mark.django_db
@@ -102,6 +102,7 @@ def test_csv_export_includes_approval_and_rejection_notes(client, user, other_us
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, t_approved.pk)
     services.request_completion(other_user, t_approved.pk, note="Completed & verified")
     services.approve_completion(user, t_approved.pk)
 
@@ -112,6 +113,7 @@ def test_csv_export_includes_approval_and_rejection_notes(client, user, other_us
         assignee_user=other_user,
         assigner_user=user,
     )
+    services.acknowledge_task(other_user, t_rejected.pk)
     services.request_completion(other_user, t_rejected.pk, note="First draft")
     services.reject_completion(user, t_rejected.pk, reason="Needs final sign-off")
 
@@ -119,10 +121,10 @@ def test_csv_export_includes_approval_and_rejection_notes(client, user, other_us
     rows = _parse_csv(client.get(reverse("tasks:export_csv"), {"scope": "assigned_to_me"}))
     by_ref = {r[0]: r for r in rows[1:]}
 
-    assert by_ref["PO-APP"][14] == "Completed & verified"
-    assert by_ref["PO-APP"][15] == ""
-    assert by_ref["PO-REJ"][14] == ""
-    assert by_ref["PO-REJ"][15] == "Needs final sign-off"
+    assert by_ref["PO-APP"][17] == "Completed & verified"
+    assert by_ref["PO-APP"][18] == ""
+    assert by_ref["PO-REJ"][17] == ""
+    assert by_ref["PO-REJ"][18] == "Needs final sign-off"
 
 
 @pytest.mark.django_db

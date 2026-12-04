@@ -24,12 +24,13 @@ from tasks.tests.factories import make_task, make_user
         ("assigner_only", "awaiting", (True, False, False, True)),
         ("assigner_only", "completed", (True, False, False, False)),
         # 2. Assignee only (assignee=user, assigner=other)
-        ("assignee_only", "pending", (False, False, True, False)),
+        ("assignee_only", "pending", (False, False, False, False)),
+        ("assignee_only", "in_progress", (False, False, True, False)),
         ("assignee_only", "awaiting", (False, False, False, False)),
         ("assignee_only", "completed", (False, False, False, False)),
         # 3. Both (assignee=user, assigner=user)
         ("both", "pending", (True, True, False, False)),
-        ("both", "awaiting", (True, True, False, True)),
+        ("both", "awaiting", (True, False, False, True)),
         ("both", "completed", (True, False, False, False)),
         # 4. Neither (assignee=other, assigner=other)
         ("neither", "pending", (False, False, False, False)),
@@ -37,11 +38,11 @@ from tasks.tests.factories import make_task, make_user
         ("neither", "completed", (False, False, False, False)),
         # 5. Assignee=user, assigner=manual
         ("assignee_manual_assigner", "pending", (True, True, False, False)),
-        ("assignee_manual_assigner", "awaiting", (True, True, False, False)),
+        ("assignee_manual_assigner", "awaiting", (True, False, False, False)),
         ("assignee_manual_assigner", "completed", (True, False, False, False)),
         # 6. Assignee=manual, assigner=user
         ("manual_assignee_user_assigner", "pending", (True, True, False, False)),
-        ("manual_assignee_user_assigner", "awaiting", (True, True, False, True)),
+        ("manual_assignee_user_assigner", "awaiting", (True, False, False, True)),
         ("manual_assignee_user_assigner", "completed", (True, False, False, False)),
         # 7. Assignee=other, assigner=manual
         ("other_manual_assigner", "pending", (False, False, False, False)),
@@ -91,8 +92,14 @@ def test_permission_truth_table(django_assert_num_queries, role, state, expected
             "completion_request": Task.CompletionRequest.NONE,
             "completed_on": None,
         },
+        "in_progress": {
+            "status": Task.Status.IN_PROGRESS,
+            "acknowledged_at": timezone.now(),
+            "completion_request": Task.CompletionRequest.NONE,
+            "completed_on": None,
+        },
         "awaiting": {
-            "status": Task.Status.PENDING,
+            "status": Task.Status.AWAITING_REVIEW,
             "completion_request": Task.CompletionRequest.AWAITING,
             "requested_at": timezone.now(),
             "completed_on": None,

@@ -101,7 +101,7 @@ def test_personal_views_headers_and_empty_colspan(client, user, url_name):
         "PO/Ref",
         "Task Name",
         "Start Date",
-        "End Date",
+        "Due",
         "Duration",
         "Details",
         "Assignee",
@@ -161,6 +161,7 @@ def test_actions_for_helper():
     assert actions_for(u1, t_self) == {
         "edit": True,
         "delete": True,
+        "acknowledge": False,
         "complete": True,
         "request": False,
         "approve": False,
@@ -171,14 +172,16 @@ def test_actions_for_helper():
     assert actions_for(u1, t_delegated) == {
         "edit": False,
         "delete": False,
+        "acknowledge": True,
         "complete": False,
-        "request": True,
+        "request": False,
         "approve": False,
         "reject": False,
     }
     assert actions_for(u2, t_delegated) == {
         "edit": True,
         "delete": True,
+        "acknowledge": False,
         "complete": False,
         "request": False,
         "approve": False,

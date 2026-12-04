@@ -232,6 +232,7 @@ def test_xss_payloads_are_html_escaped(client, user, other_user):
         followup=f"Followup {xss}",
         assignee_user=other_user,
         assigner_user=user,
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         completion_note=f"Note {xss}",
     )
@@ -271,6 +272,8 @@ def test_action_buttons_appear_only_as_allowed_by_actions_for(client, user, othe
         user,
         assignee_user=other_user,
         assigner_user=user,
+        status=Task.Status.IN_PROGRESS,
+        acknowledged_at=timezone.now(),
         completion_request=Task.CompletionRequest.NONE,
     )
 
@@ -290,8 +293,9 @@ def test_action_buttons_appear_only_as_allowed_by_actions_for(client, user, othe
     assert f'action="{reverse("tasks:approve", args=[delegated.pk])}"' not in body_assignee
 
     # Assigner sees Edit and Delete (and Approve/Reject once awaiting)
+    delegated.status = Task.Status.AWAITING_REVIEW
     delegated.completion_request = Task.CompletionRequest.AWAITING
-    delegated.save(update_fields=["completion_request"])
+    delegated.save(update_fields=["status", "completion_request"])
     client.force_login(user)
     body_assigner = client.get(reverse("tasks:detail", args=[delegated.pk])).content.decode()
     assert reverse("tasks:edit", args=[delegated.pk]) in body_assigner

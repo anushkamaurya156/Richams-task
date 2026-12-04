@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import render
 
 from tasks import permissions, selectors
+from tasks.models import Task
 
 User = get_user_model()
 
@@ -16,6 +17,7 @@ _VALID_SORT_KEYS = {
     "assigned_by",
     "priority",
     "status",
+    "deadline",
 }
 
 
@@ -92,6 +94,11 @@ def render_task_list(
         "page_description": page_description,
         "nav_key": nav_key,
         "deadline_labels": selectors.DEADLINE_LABELS,
+        "deadline_choices": [
+            (key, selectors.DEADLINE_LABELS[key]) for key in selectors.DEADLINE_STATUSES
+        ],
+        "status_choices": Task.Status.choices,
+        "priority_choices": Task.Priority.choices,
         "is_partial": bool(getattr(request, "htmx", False)),
     }
     if extra_context:

@@ -99,29 +99,15 @@ class TestTaskFormAndAddView:
         assert "At least one of Assignee or Assigned By must be you." in resp.content.decode()
         assert Task.objects.count() == 0
 
-    def test_reject_end_before_start(self, user):
-        today = timezone.localdate()
-        form = TaskForm(
-            data=_valid_payload(
-                start_date=(today + timedelta(days=3)).isoformat(),
-                end_date=(today + timedelta(days=1)).isoformat(),
-            ),
-            user=user,
-        )
-        assert not form.is_valid()
-        assert "end_date" in form.errors
-
-    def test_reject_end_before_today(self, user):
-        today = timezone.localdate()
-        form = TaskForm(
-            data=_valid_payload(
-                start_date=(today - timedelta(days=3)).isoformat(),
-                end_date=(today - timedelta(days=1)).isoformat(),
-            ),
-            user=user,
-        )
-        assert not form.is_valid()
-        assert "end_date" in form.errors
+    def test_end_date_is_derived_from_priority_clock(self, client, user):
+        client.force_login(user)
+        resp = client.post(reverse("tasks:add"), _valid_payload(priority="urgent"))
+        assert resp.status_code == 302
+        task = Task.objects.get(po_ref="PO-2026-01")
+        assert task.due_at is not None
+        assert task.warn_at is not None
+        assert task.clock_started_at is not None
+        assert round((task.due_at - task.clock_started_at).total_seconds() / 3600) == 8
 
     @pytest.mark.parametrize(
         "field,length",
@@ -147,7 +133,7 @@ class TestTaskFormAndAddView:
 
     @pytest.mark.parametrize(
         "field",
-        ["po_ref", "task_name", "start_date", "end_date", "assignee", "assigned_by", "priority"],
+        ["po_ref", "task_name", "assignee", "assigned_by", "priority"],
     )
     def test_required_fields(self, user, field):
         payload = _valid_payload()
@@ -167,9 +153,26 @@ class TestTaskFormAndAddView:
             assert "assignee" in form.errors
 
     def test_reject_invalid_priority(self, user):
-        form = TaskForm(data=_valid_payload(priority="urgent"), user=user)
+        form = TaskForm(data=_valid_payload(priority="critical"), user=user)
         assert not form.is_valid()
         assert "priority" in form.errors
+
+    def test_priority_form_choices_show_response_time_hints(self, user):
+        form = TaskForm(user=user)
+        assert list(form.fields["priority"].choices) == [
+            ("urgent", "Urgent: \u2264 8 hrs"),
+            ("high", "High: \u2264 24 hrs"),
+            ("normal", "Normal: \u2264 36 hrs"),
+            ("low", "Low: > 36 hrs"),
+        ]
+        assert form.fields["priority"].initial == Task.Priority.NORMAL
+
+    def test_create_urgent_task_via_add_form(self, client, user):
+        client.force_login(user)
+        resp = client.post(reverse("tasks:add"), _valid_payload(priority="urgent"))
+        assert resp.status_code == 302
+        task = Task.objects.get(po_ref="PO-2026-01")
+        assert task.priority == Task.Priority.URGENT
 
     def test_duplicate_detection_warns_and_allows_confirm(self, client, user):
         today = timezone.localdate()

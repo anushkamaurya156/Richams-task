@@ -38,11 +38,14 @@
         <dt class="col-sm-4 col-md-3 text-muted">Start Date</dt>
         <dd class="col-sm-8 col-md-9">{{ task.start_date|date:"d M Y" }}</dd>
 
-        <dt class="col-sm-4 col-md-3 text-muted">End Date</dt>
-        <dd class="col-sm-8 col-md-9">{{ task.end_date|date:"d M Y" }}</dd>
+        <dt class="col-sm-4 col-md-3 text-muted">Due</dt>
+        <dd class="col-sm-8 col-md-9">{% if task.due_at %}{{ task.due_at|date:"D d M Y, g:i A" }}{% else %}{{ task.end_date|date:"d M Y" }}{% endif %}</dd>
 
         <dt class="col-sm-4 col-md-3 text-muted">Duration</dt>
-        <dd class="col-sm-8 col-md-9">{{ task.duration_days }} day{{ task.duration_days|pluralize }}</dd>
+        <dd class="col-sm-8 col-md-9">{{ task.window_label }}</dd>
+
+        <dt class="col-sm-4 col-md-3 text-muted">Deadline Status</dt>
+        <dd class="col-sm-8 col-md-9">{% include "tasks/_deadline_badge.html" with task=task %}</dd>
 
         <dt class="col-sm-4 col-md-3 text-muted">Details</dt>
         <dd class="col-sm-8 col-md-9">{{ task.details|default:"—"|linebreaksbr }}</dd>
@@ -60,7 +63,33 @@
         <dd class="col-sm-8 col-md-9">{% include "tasks/_status_cell.html" with task=task %}</dd>
 
         <dt class="col-sm-4 col-md-3 text-muted">Latest Action / Follow-up</dt>
-        <dd class="col-sm-8 col-md-9">{{ task.followup|default:"—"|linebreaksbr }}</dd>
+        <dd class="col-sm-8 col-md-9">
+          {% with meta=task|latest_action_meta %}
+            {% if meta %}
+              <div>{{ meta.body|linebreaksbr }}</div>
+              <div class="small text-muted">
+                {{ meta.who }}
+                {% if meta.created_at %} &middot; {{ meta.created_at|date:"d M Y, H:i" }}{% endif %}
+                {% if meta.edited %} &middot; <span class="fst-italic">edited</span>{% endif %}
+              </div>
+            {% else %}
+              {{ task.followup|default:"—"|linebreaksbr }}
+            {% endif %}
+          {% endwith %}
+          {% if can_view_actions %}
+            <div class="mt-2">
+              <a
+                href="{% url 'tasks:action_log' task.pk %}"
+                class="btn btn-outline-primary btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#action-log-modal"
+                hx-get="{% url 'tasks:action_log' task.pk %}"
+                hx-target="#action-log-modal-content"
+                hx-swap="innerHTML"
+              >Open Action Log ({{ action_entries|length }})</a>
+            </div>
+          {% endif %}
+        </dd>
 
         {% if task.completion_note %}
           <dt class="col-sm-4 col-md-3 text-muted">Completion note</dt>
@@ -123,6 +152,7 @@
   </div>
 
   {% include "tasks/_action_modals.html" %}
+  {% include "tasks/_action_log_modal.html" %}
 {% endblock %}
 
 {% block extra_js %}

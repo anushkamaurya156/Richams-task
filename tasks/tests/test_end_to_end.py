@@ -86,8 +86,10 @@ def test_end_to_end_lifecycle_and_deactivation(client, staff_user, other_user):
     assert create_resp.status_code == 302
     task = Task.objects.get(po_ref="PO-E2E-1")
 
-    # 4. Colleague logs in and requests completion with a note
+    # 4. Colleague logs in, acknowledges, and requests completion with a note
     client.force_login(other_user)
+    ack_resp = client.post(reverse("tasks:acknowledge", args=[task.pk]))
+    assert ack_resp.status_code == 302
     req_resp = client.post(
         reverse("tasks:request_completion", args=[task.pk]),
         {"note": "All done, please review"},

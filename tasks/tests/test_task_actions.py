@@ -98,16 +98,16 @@ def test_edit_unchanged_writes_no_history(client, user):
 
 
 @pytest.mark.django_db
-def test_edit_overdue_task_allowed_without_changing_end_date_but_rejects_moving_end_to_past(client, user):
-    today = timezone.localdate()
+def test_edit_overdue_task_allowed_without_changing_priority(client, user):
+    now = timezone.now()
     task = make_task(
         user,
-        start_date=today - timedelta(days=10),
-        end_date=today - timedelta(days=2),
+        clock_started_at=now - timedelta(hours=50),
+        due_at=now - timedelta(hours=14),
+        warn_at=now - timedelta(hours=23),
     )
     client.force_login(user)
 
-    # Unchanged past end_date is allowed
     ok_resp = client.post(
         reverse("tasks:edit", args=[task.pk]),
         _edit_payload(task, details="Updated overdue details"),
@@ -115,14 +115,6 @@ def test_edit_overdue_task_allowed_without_changing_end_date_but_rejects_moving_
     assert ok_resp.status_code == 302
     task.refresh_from_db()
     assert task.details == "Updated overdue details"
-
-    # Moving end_date to another past date is rejected
-    bad_resp = client.post(
-        reverse("tasks:edit", args=[task.pk]),
-        _edit_payload(task, end_date=(today - timedelta(days=1)).isoformat()),
-    )
-    assert bad_resp.status_code == 200
-    assert "End date must be today or later." in bad_resp.content.decode()
 
 
 @pytest.mark.django_db
@@ -150,26 +142,24 @@ def test_edit_enforces_d1_and_no_duplicate_warning(client, user, other_user):
 
 
 @pytest.mark.django_db
-def test_edit_extending_end_date_of_late_completed_task_turns_on_time(client, user):
-    from tasks import selectors
-
+def test_edit_priority_on_completed_task_is_rejected(client, user):
     today = timezone.localdate()
     task = make_task(
         user,
-        start_date=today - timedelta(days=10),
-        end_date=today - timedelta(days=5),
+        priority=Task.Priority.NORMAL,
         status=Task.Status.COMPLETED,
-        completed_on=today - timedelta(days=1),
+        completed_on=today,
+        completed_at=timezone.now(),
     )
-    assert selectors.dashboard_qs(today=today).get(pk=task.pk).deadline_status == "delayed"
-
     client.force_login(user)
     resp = client.post(
         reverse("tasks:edit", args=[task.pk]),
-        _edit_payload(task, end_date=today.isoformat()),
+        _edit_payload(task, priority=Task.Priority.URGENT),
     )
-    assert resp.status_code == 302
-    assert selectors.dashboard_qs(today=today).get(pk=task.pk).deadline_status == "on_time"
+    assert resp.status_code == 200
+    assert "Priority can only be changed while the task is open." in resp.content.decode()
+    task.refresh_from_db()
+    assert task.priority == Task.Priority.NORMAL
 
 
 @pytest.mark.django_db
@@ -179,7 +169,7 @@ def test_edit_changing_assignee_cancels_awaiting_request(client, user, other_use
         user,
         assignee_user=other_user,
         assigner_user=user,
-        status=Task.Status.PENDING,
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
         completion_note="Done!",
         requested_at=timezone.now(),

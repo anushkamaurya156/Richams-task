@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 from django.http import QueryDict
+from django.utils import timezone
 
 from tasks.models import Task
 from tasks.selectors import (
@@ -19,35 +20,36 @@ from tasks.tests.factories import make_task, make_user
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "status,end_offset,completed_offset,expected_deadline",
+    "status,hours_offset,finished_hours_offset,expected_deadline",
     [
-        (Task.Status.PENDING, -1, None, "delayed"),
-        (Task.Status.PENDING, 0, None, "near"),
-        (Task.Status.PENDING, 3, None, "near"),
-        (Task.Status.PENDING, 4, None, "upcoming"),
+        (Task.Status.IN_PROGRESS, -1, None, "delayed"),
+        (Task.Status.IN_PROGRESS, 0, None, "near"),
+        (Task.Status.IN_PROGRESS, 5, None, "near"),
+        (Task.Status.IN_PROGRESS, 20, None, "on_track"),
         (Task.Status.COMPLETED, 0, 0, "on_time"),
         (Task.Status.COMPLETED, 0, 1, "delayed"),
         (Task.Status.COMPLETED, 0, -2, "on_time"),
     ],
 )
-def test_deadline_status_boundaries(status, end_offset, completed_offset, expected_deadline):
+def test_deadline_status_boundaries(status, hours_offset, finished_hours_offset, expected_deadline):
     u = make_user("dl@example.com", "Deadline User")
-    today = date(2026, 6, 10)
-    start = date(2026, 6, 1)
-    end_date = today + timedelta(days=end_offset)
-    completed_on = (
-        today + timedelta(days=completed_offset) if completed_offset is not None else None
-    )
+    ref_now = timezone.now()
+    due = ref_now + timedelta(hours=hours_offset)
+    started = due - timedelta(hours=36)
+    warn = due - timedelta(hours=9)
+    completed_at = (due + timedelta(hours=finished_hours_offset)) if finished_hours_offset is not None else None
 
     task = make_task(
         u,
         po_ref="DL-1",
-        start_date=start,
-        end_date=end_date,
+        clock_started_at=started,
+        due_at=due,
+        warn_at=warn,
         status=status,
-        completed_on=completed_on,
+        completed_at=completed_at,
+        completed_on=completed_at.date() if completed_at else None,
     )
-    annotated = dashboard_qs(today=today).get(pk=task.pk)
+    annotated = dashboard_qs(now=ref_now).get(pk=task.pk)
     assert annotated.deadline_status == expected_deadline
 
 
@@ -58,11 +60,14 @@ def test_kpis_empty_queryset_returns_all_zeros():
     assert empty_kpis == {
         "total": 0,
         "pending": 0,
+        "in_progress": 0,
+        "awaiting_review": 0,
         "completed": 0,
-        "upcoming": 0,
+        "on_track": 0,
         "near": 0,
         "delayed": 0,
         "on_time": 0,
+        "urgent": 0,
         "high": 0,
         "normal": 0,
         "low": 0,
@@ -93,7 +98,7 @@ def test_kpis_totals_and_identities():
     assert k["total"] == 4
     assert k["pending"] == 3
     assert k["completed"] == 1
-    assert k["upcoming"] + k["near"] + k["delayed"] + k["on_time"] == k["total"]
+    assert k["on_track"] + k["near"] + k["delayed"] + k["on_time"] == k["total"]
     assert k["pending"] + k["completed"] == k["total"]
     assert k["high"] + k["normal"] + k["low"] == k["total"]
 
@@ -151,7 +156,7 @@ def test_date_window_overlap_cases(task_start, task_end, win_from, win_to, shoul
         "date_to=2026-99-99",
         "status=bogus",
         "deadline=nope",
-        "priority=urgent",
+        "priority=critical",
         "assignee=-5",
         "assigned_by=abc",
         "awaiting=maybe",
@@ -167,16 +172,18 @@ def test_filter_combinations():
     u2 = make_user("f2@example.com", "Filter Two")
     today = date(2026, 6, 10)
 
+    ref_now = timezone.now()
     t1 = make_task(
         u1,
         po_ref="MATCH",
         assignee_user=u1,
         assigner_user=u2,
         priority=Task.Priority.HIGH,
-        status=Task.Status.PENDING,
+        status=Task.Status.AWAITING_REVIEW,
         completion_request=Task.CompletionRequest.AWAITING,
-        start_date=today,
-        end_date=today + timedelta(days=2),
+        clock_started_at=ref_now - timedelta(hours=20),
+        due_at=ref_now + timedelta(hours=4),
+        warn_at=ref_now - timedelta(hours=2),
     )
     make_task(
         u1,
@@ -185,15 +192,13 @@ def test_filter_combinations():
         assigner_user=u1,
         priority=Task.Priority.HIGH,
         status=Task.Status.PENDING,
-        start_date=today,
-        end_date=today + timedelta(days=2),
     )
 
     qd = QueryDict(
-        f"status=pending&deadline=near&priority=high&assignee=me&assigned_by={u2.pk}&awaiting=1"
+        f"status=awaiting_review&deadline=on_time&priority=high&assignee=me&assigned_by={u2.pk}&awaiting=1"
     )
     filters = parse_filters(qd)
-    res = apply_filters(dashboard_qs(today=today), filters, u1)
+    res = apply_filters(dashboard_qs(now=ref_now), filters, u1)
     assert list(res.values_list("pk", flat=True)) == [t1.pk]
 
 
@@ -334,3 +339,34 @@ def test_sort_deterministic_tie_break():
 
     pks = list(apply_sort(dashboard_qs(today=base), "end_date", "asc").values_list("pk", flat=True))
     assert pks == [t3.pk, t2.pk, t1.pk]
+
+
+@pytest.mark.django_db
+def test_priority_sorting_uses_urgency_rank_not_alphabetical():
+    u = make_user("prio@example.com", "Prio User")
+    today = date(2026, 6, 10)
+    make_task(u, po_ref="P-LOW", priority=Task.Priority.LOW, start_date=today, end_date=today)
+    make_task(u, po_ref="P-NORM", priority=Task.Priority.NORMAL, start_date=today, end_date=today)
+    make_task(u, po_ref="P-HIGH", priority=Task.Priority.HIGH, start_date=today, end_date=today)
+    make_task(u, po_ref="P-URG", priority=Task.Priority.URGENT, start_date=today, end_date=today)
+
+    qs = dashboard_qs(today=today)
+    asc = list(apply_sort(qs, "priority", "asc").values_list("po_ref", flat=True))
+    desc = list(apply_sort(qs, "priority", "desc").values_list("po_ref", flat=True))
+    assert asc == ["P-URG", "P-HIGH", "P-NORM", "P-LOW"]
+    assert desc == ["P-LOW", "P-NORM", "P-HIGH", "P-URG"]
+
+
+@pytest.mark.django_db
+def test_kpis_include_urgent_priority_and_filter():
+    u = make_user("kpi-urg@example.com", "KPI Urgent")
+    today = date(2026, 6, 10)
+    make_task(u, po_ref="U1", priority=Task.Priority.URGENT, start_date=today, end_date=today)
+    make_task(u, po_ref="H1", priority=Task.Priority.HIGH, start_date=today, end_date=today)
+
+    res_all = task_list(dashboard_qs(today=today), u, QueryDict(""), today=today)
+    assert res_all.kpis["urgent"] == 1
+    assert res_all.kpis["high"] == 1
+
+    res_urgent = task_list(dashboard_qs(today=today), u, QueryDict("priority=urgent"), today=today)
+    assert list(res_urgent.queryset.values_list("po_ref", flat=True)) == ["U1"]

@@ -1,0 +1,108 @@
+<div class="modal-header">
+  <div>
+    <h2 class="modal-title h5 mb-0" id="action-log-modal-title">{{ task.po_ref }} &mdash; {{ task.task_name }}</h2>
+    <div class="small text-muted">
+      Assignee: {{ task.assignee_display }} &middot; Assigned By: {{ task.assigner_display }}
+    </div>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<div class="modal-body action-log-feed" id="action-log-feed">
+  {% for entry in entries %}
+    <div class="action-log-entry{% if entry.is_system %} action-log-entry--system{% endif %}">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
+        <span class="fw-semibold small">{{ entry.who_label }}</span>
+        <span class="small text-muted">
+          {{ entry.created_at|date:"d M Y, H:i" }}
+          {% if entry.edited_at %}
+            &middot; <span class="fst-italic">edited</span>
+          {% endif %}
+        </span>
+      </div>
+      <div class="action-log-body">{{ entry.body|linebreaksbr }}</div>
+
+      {% if entry.can_edit %}
+        <div class="mt-2">
+          <button
+            type="button"
+            class="btn btn-link btn-sm p-0 text-decoration-none js-toggle-edit-action"
+            data-target-id="edit-action-form-{{ entry.pk }}"
+          >Edit</button>
+          <form
+            id="edit-action-form-{{ entry.pk }}"
+            method="post"
+            action="{% url 'tasks:edit_action' entry.pk %}"
+            hx-post="{% url 'tasks:edit_action' entry.pk %}"
+            hx-target="#action-log-modal-content"
+            hx-swap="innerHTML"
+            class="mt-2{% if editing_action_id != entry.pk %} d-none{% endif %}"
+          >
+            {% csrf_token %}
+            <label for="edit-body-{{ entry.pk }}" class="visually-hidden">Edit message</label>
+            <textarea
+              id="edit-body-{{ entry.pk }}"
+              name="body"
+              rows="2"
+              maxlength="{{ action_max_length }}"
+              class="form-control form-control-sm"
+              required
+            >{{ entry.body }}</textarea>
+            {% if editing_action_id == entry.pk and edit_error %}
+              <div class="text-danger small mt-1">{{ edit_error }}</div>
+            {% endif %}
+            <div class="d-flex gap-2 mt-2">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm js-toggle-edit-action"
+                data-target-id="edit-action-form-{{ entry.pk }}"
+              >Cancel</button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="text-center text-muted py-4">
+      No messages yet. Start the conversation below.
+    </div>
+  {% endfor %}
+</div>
+
+{% if can_post %}
+  <div class="modal-footer d-block">
+    <form
+      method="post"
+      action="{% url 'tasks:action_log' task.pk %}"
+      hx-post="{% url 'tasks:action_log' task.pk %}"
+      hx-target="#action-log-modal-content"
+      hx-swap="innerHTML"
+      class="w-100"
+    >
+      {% csrf_token %}
+      <label for="action-log-message-input" class="visually-hidden">Add action message</label>
+      <div class="d-flex gap-2 align-items-end">
+        <textarea
+          id="action-log-message-input"
+          name="body"
+          rows="2"
+          maxlength="{{ action_max_length }}"
+          class="form-control form-control-sm"
+          placeholder="Write an update or message..."
+          required
+        ></textarea>
+        <button type="submit" class="btn btn-primary btn-sm text-nowrap">Send</button>
+      </div>
+      {% if action_error %}
+        <div class="text-danger small mt-1">{{ action_error }}</div>
+      {% endif %}
+    </form>
+  </div>
+{% endif %}
+
+{% if oob_update %}
+  <table><tbody><tr>
+    {% include "tasks/_latest_action_cell.html" with task=task oob=True %}
+  </tr></tbody></table>
+{% endif %}

@@ -1,8 +1,9 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from tasks.deadlines import IST, NEAR_DEADLINE_FRACTION, set_deadline
 from tasks.models import Task
 
 User = get_user_model()
@@ -20,7 +21,8 @@ def make_user(email, full_name, staff=False):
 
 def make_task(created_by, **overrides):
     """Create and return a Task with sensible defaults."""
-    today = timezone.localdate()
+    now = timezone.now()
+    today = now.astimezone(IST).date()
     defaults = {
         "po_ref": "PO-100",
         "task_name": "Sample Task",
@@ -40,4 +42,26 @@ def make_task(created_by, **overrides):
         defaults["assigner_user"] = created_by
 
     defaults.update(overrides)
-    return Task.objects.create(**defaults)
+    task = Task(**defaults)
+
+    if "due_at" not in overrides:
+        if "end_date" in overrides:
+            started = defaults.get("clock_started_at") or now
+            due = datetime.combine(task.end_date, time(23, 59, 59), tzinfo=IST)
+            warn = due - timedelta(
+                seconds=(due - started).total_seconds() * NEAR_DEADLINE_FRACTION
+            )
+            task.clock_started_at = started
+            task.due_at = due
+            task.warn_at = warn
+        else:
+            set_deadline(task, started_at=defaults.get("clock_started_at") or now)
+    elif "warn_at" not in overrides:
+        started = task.clock_started_at or now
+        task.clock_started_at = started
+        task.warn_at = task.due_at - timedelta(
+            seconds=(task.due_at - started).total_seconds() * NEAR_DEADLINE_FRACTION
+        )
+
+    task.save()
+    return task

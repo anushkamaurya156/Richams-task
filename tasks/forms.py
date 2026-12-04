@@ -46,10 +46,7 @@ class TaskForm(forms.Form):
     )
     start_date = forms.DateField(
         label="Start Date",
-        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-    )
-    end_date = forms.DateField(
-        label="End Date",
+        required=False,
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
     )
     details = forms.CharField(
@@ -75,7 +72,7 @@ class TaskForm(forms.Form):
     )
     priority = forms.ChoiceField(
         label="Priority",
-        choices=Task.Priority.choices,
+        choices=Task.Priority.form_choices,
         initial=Task.Priority.NORMAL,
         required=True,
         widget=forms.Select(attrs={"class": "form-select"}),
@@ -98,7 +95,6 @@ class TaskForm(forms.Form):
             initial.setdefault("po_ref", instance.po_ref)
             initial.setdefault("task_name", instance.task_name)
             initial.setdefault("start_date", instance.start_date)
-            initial.setdefault("end_date", instance.end_date)
             initial.setdefault("details", instance.details)
             initial.setdefault("priority", instance.priority)
             initial.setdefault("followup", instance.followup)
@@ -192,18 +188,10 @@ class TaskForm(forms.Form):
                     "At least one of Assignee or Assigned By must be you."
                 )
 
-        start_date = cleaned_data.get("start_date")
-        end_date = cleaned_data.get("end_date")
-        if start_date and end_date and end_date < start_date:
-            self.add_error(
-                "end_date", "End date must be on or after the start date."
+        if not cleaned_data.get("start_date"):
+            cleaned_data["start_date"] = (
+                self.instance.start_date if self.instance is not None else timezone.localdate()
             )
-
-        if end_date:
-            if self.instance is None or end_date != self.instance.end_date:
-                today = timezone.localdate()
-                if end_date < today:
-                    self.add_error("end_date", "End date must be today or later.")
 
         return cleaned_data
 

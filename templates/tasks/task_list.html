@@ -20,7 +20,7 @@
     hx-get="{{ request.path }}"
     hx-target="#results"
     hx-push-url="true"
-    hx-trigger="change, submit, keyup changed delay:400ms from:#search-input"
+    hx-trigger="change[target.id!='search-input'], submit, input changed delay:400ms from:#search-input, search from:#search-input"
   >
     <input type="hidden" id="sort-input" name="sort" value="{{ sort }}">
     <input type="hidden" id="dir-input" name="dir" value="{{ dir }}">
@@ -28,7 +28,19 @@
       <input type="hidden" name="awaiting" value="1">
     {% endif %}
 
-    <div class="mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <div class="flex-grow-1 search-box-wrap">
+        <label for="search-input" class="visually-hidden">Search tasks</label>
+        <input
+          type="search"
+          id="search-input"
+          name="q"
+          class="form-control form-control-sm"
+          value="{{ q }}"
+          placeholder="Search PO/Ref, task, details, people..."
+          aria-label="Search tasks"
+        >
+      </div>
       <button
         class="btn btn-outline-secondary btn-sm"
         type="button"
@@ -71,27 +83,27 @@
             <label for="id_status" class="form-label form-label-sm mb-1">Task Status</label>
             <select id="id_status" name="status" class="form-select form-select-sm">
               <option value="all"{% if filters.status == "all" %} selected{% endif %}>All</option>
-              <option value="pending"{% if filters.status == "pending" %} selected{% endif %}>Pending</option>
-              <option value="completed"{% if filters.status == "completed" %} selected{% endif %}>Completed</option>
+              {% for val, label in status_choices %}
+                <option value="{{ val }}"{% if filters.status == val %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
           <div class="col-sm-6 col-md-3 col-lg-2">
             <label for="id_deadline" class="form-label form-label-sm mb-1">Deadline Status</label>
             <select id="id_deadline" name="deadline" class="form-select form-select-sm">
               <option value="all"{% if filters.deadline == "all" %} selected{% endif %}>All</option>
-              <option value="upcoming"{% if filters.deadline == "upcoming" %} selected{% endif %}>Upcoming</option>
-              <option value="near"{% if filters.deadline == "near" %} selected{% endif %}>Near Deadline</option>
-              <option value="delayed"{% if filters.deadline == "delayed" %} selected{% endif %}>Delayed</option>
-              <option value="on_time"{% if filters.deadline == "on_time" %} selected{% endif %}>On Time</option>
+              {% for val, label in deadline_choices %}
+                <option value="{{ val }}"{% if filters.deadline == val %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
           <div class="col-sm-6 col-md-3 col-lg-2">
             <label for="id_priority" class="form-label form-label-sm mb-1">Priority</label>
             <select id="id_priority" name="priority" class="form-select form-select-sm">
               <option value="all"{% if filters.priority == "all" %} selected{% endif %}>All</option>
-              <option value="normal"{% if filters.priority == "normal" %} selected{% endif %}>Normal</option>
-              <option value="high"{% if filters.priority == "high" %} selected{% endif %}>High</option>
-              <option value="low"{% if filters.priority == "low" %} selected{% endif %}>Low</option>
+              {% for val, label in priority_choices %}
+                <option value="{{ val }}"{% if filters.priority == val %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
 
@@ -146,6 +158,7 @@
   {% if show_actions %}
     {% include "tasks/_action_modals.html" %}
   {% endif %}
+  {% include "tasks/_action_log_modal.html" %}
 {% endblock %}
 
 {% block extra_js %}
